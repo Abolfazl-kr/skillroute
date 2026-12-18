@@ -9,6 +9,7 @@ from typing import Annotated, Any
 import typer
 from langsmith import tracing_context
 
+from skillroute.benchmark import run_benchmark
 from skillroute.embeddings import EncoderUnavailable
 from skillroute.evaluation import Split, Strategy, evaluate
 from skillroute.factory import create_llm_client
@@ -135,3 +136,31 @@ def evaluate_command(
         raise typer.Exit(1) from exc
     if live and report["failed_requests"]:
         raise typer.Exit(1)
+
+
+@app.command()
+def benchmark(
+    output_dir: Annotated[
+        Path, typer.Option("--output-dir", help="New results directory.")
+    ] = Path("benchmark-results"),
+    seed: Annotated[int, typer.Option("--seed")] = 42,
+    repeats: Annotated[int, typer.Option("--repeats", min=1)] = 5,
+) -> None:
+    """Measure local retrieval and prompt sizes without calling a chat model."""
+    if output_dir.exists():
+        raise typer.BadParameter("Choose a new results directory.")
+    try:
+        run_benchmark(Settings(), output_dir, seed, repeats)
+    except EncoderUnavailable as exc:
+        typer.echo(
+            "Local E5 unavailable. Prepare the encoder as described in README.md.",
+            err=True,
+        )
+        raise typer.Exit(1) from exc
+    except (OSError, ValueError) as exc:
+        typer.echo(
+            "Benchmark failed. Check dataset, retrieval budget and output path.",
+            err=True,
+        )
+        raise typer.Exit(1) from exc
+    typer.echo(f"Retrieval only. CSV, SVG and environment saved in {output_dir}.")

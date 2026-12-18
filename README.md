@@ -302,6 +302,55 @@ for mode in ("semantic", "hybrid"):
 PYTHON
 ```
 
+### Local retrieval benchmark
+
+Run from the project root after preparing the two E5 files above. No hosted
+key, Ollama server or chat model is needed. The command only reads local
+artifacts and fails if the encoder is unavailable. Choose a new directory
+for each run.
+
+```sh
+uv run agent benchmark --seed 42 --repeats 5 --output-dir benchmark-results
+```
+
+The [measured CSV](docs/benchmark/measurements.csv), [SVG chart](docs/benchmark/context.svg)
+and [environment record](docs/benchmark/environment.json) come from one local
+CPU run with those settings. The record includes model and tokenizer hashes,
+dependency versions, seed and measurement limitations.
+
+![Estimated full routing prompt tokens by catalog size and strategy](docs/benchmark/context.svg)
+
+- The four real manifests are followed by a seeded shuffle of 96 bilingual
+  combinations of document types and operations. Each larger catalog extends
+  the smaller one. These distractors have no handlers or execution templates.
+- All 15 rows use the same Persian development query (SR-11), benchmark
+  template and compact description format. Direct includes every description.
+  Semantic and hybrid retain up to three within the configured budget
+  (600 estimated metadata tokens in the recorded run).
+- Context counts estimate tokens by rounding UTF-8 bytes divided by two
+  upward. The CSV measures metadata, fixed instructions, query and assembled
+  prompt independently, so rounding can differ by one. The embedding
+  tokenizer is E5's local `tokenizer.json`. Provider wrappers, response schema
+  and generated tokens are excluded. There is no LLM inference or accuracy
+  measurement here.
+- `index_ms` measures one shared dense and BM25 build per size, shown in both
+  bounded rows. Direct has no index. Loading the encoder and creating fixture
+  manifests are outside the timer. After one warm-up per strategy, the first
+  strategy rotates between trials. `retrieval_median_ms` times candidate
+  selection including query encoding where applicable. `prompt_ready_median_ms`
+  also includes final serialization. Both use a monotonic clock.
+- Separate from the timed query, `candidate_recall` averages the fraction of
+  distinct required skills retained for each of the 12 eligible frozen cases.
+  The three no-skill cases are excluded. Direct has full coverage by construction
+  and a blank `recall_at_3` because it does not rank or truncate candidates.
+
+At 100 entries, direct used an estimated 6,562 metadata tokens and 6,891
+whole-prompt tokens. Semantic used 194 and 523, and hybrid used 210 and 539.
+Recall@3 was 75.00% for semantic and 95.83% for hybrid at that size.
+The small query set, synthetic distractors and single machine limit these
+observations. Timings vary with load. Use [routing evaluation](#evaluate-routing)
+separately to assess model predictions.
+
 ### Semantic and hybrid modes
 
 `RETRIEVAL_MODE=semantic` preserves the default. Set it to `hybrid` to
@@ -328,7 +377,7 @@ filtering, semantic and lexical ranks when available, serialized metadata
 bytes and estimated tokens. It excludes user content. For recall, compare
 the actual retained candidates with labels independently of model predictions.
 A correct guess outside the candidate set still counts as a retrieval miss.
-Relative retrieval quality remains unmeasured.
+See the [local benchmark](#local-retrieval-benchmark) for a measured comparison.
 
 ### Ranking and budget
 

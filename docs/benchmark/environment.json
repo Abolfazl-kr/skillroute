@@ -1,0 +1,31 @@
+{
+  "measured_at_utc": "2026-12-18T16:58:07.489136+00:00",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "python": "3.12.12",
+  "logical_cpus": 40,
+  "packages": {
+    "numpy": "2.5.5",
+    "onnxruntime": "1.32.0",
+    "tokenizers": "1.0.0",
+    "skillroute": "0.1.0"
+  },
+  "seed": 42,
+  "repeats": 5,
+  "top_k": 3,
+  "rrf_k": 60,
+  "metadata_budget": 600,
+  "encoder": "Xenova/multilingual-e5-small ONNX INT8, CPUExecutionProvider",
+  "model_int8.onnx_sha256": "4d24e2bc01a447951524466ef533e52944bf48509e6552810bcee1a2711cb02c",
+  "embedding_tokenizer": "tokenizers, local tokenizer.json, truncated at 512",
+  "tokenizer.json_sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+  "context_token_estimator": "ceil(UTF-8 byte length / 2), not chat tokens",
+  "dataset_sha256": "6cd18051e814d46836b885057d080f014d9960fb04365317bca5c8c34674b0f5",
+  "probe_id": "SR-11",
+  "template_with_empty_metadata_sha256": "79a10cad61555f73a53b66653a4f78a95cb22c7a2a6dec603701b7ad6fe7b94f",
+  "limitations": [
+    "Synthetic distractors. Retrieval only, no LLM accuracy or billing.",
+    "One shared semantic and BM25 index per size. Load time excluded.",
+    "Warm medians on one fixed input. Timings depend on hardware and load.",
+    "Direct uses full catalog coverage, without ranking or recall@3."
+  ]
+}

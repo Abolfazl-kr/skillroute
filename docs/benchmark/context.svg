@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="514">
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="sans-serif" font-size="14" fill="#17283c">
+<text x="20" y="28" font-size="20">Estimated tokens in the full routing prompt</text>
+<text x="20" y="53">SR-11 · UTF-8 bytes / 2, rounded up · catalog size and strategy</text>
+<text x="20" y="88">4 · direct</text>
+<rect x="154" y="75" width="58.49" height="15" fill="#315895"/>
+<text x="221.49" y="88">701</text>
+<text x="20" y="116">4 · semantic</text>
+<rect x="154" y="103" width="49.06" height="15" fill="#007866"/>
+<text x="212.06" y="116">588</text>
+<text x="20" y="144">4 · hybrid</text>
+<rect x="154" y="131" width="49.06" height="15" fill="#a84916"/>
+<text x="212.06" y="144">588</text>
+<text x="20" y="172">10 · direct</text>
+<rect x="154" y="159" width="89.45" height="15" fill="#315895"/>
+<text x="252.45" y="172">1072</text>
+<text x="20" y="200">10 · semantic</text>
+<rect x="154" y="187" width="43.97" height="15" fill="#007866"/>
+<text x="206.97" y="200">527</text>
+<text x="20" y="228">10 · hybrid</text>
+<rect x="154" y="215" width="46.39" height="15" fill="#a84916"/>
+<text x="209.39" y="228">556</text>
+<text x="20" y="256">20 · direct</text>
+<rect x="154" y="243" width="144.02" height="15" fill="#315895"/>
+<text x="307.02" y="256">1726</text>
+<text x="20" y="284">20 · semantic</text>
+<rect x="154" y="271" width="45.06" height="15" fill="#007866"/>
+<text x="208.06" y="284">540</text>
+<text x="20" y="312">20 · hybrid</text>
+<rect x="154" y="299" width="47.40" height="15" fill="#a84916"/>
+<text x="210.40" y="312">568</text>
+<text x="20" y="340">50 · direct</text>
+<rect x="154" y="327" width="307.23" height="15" fill="#315895"/>
+<text x="470.23" y="340">3682</text>
+<text x="20" y="368">50 · semantic</text>
+<rect x="154" y="355" width="44.56" height="15" fill="#007866"/>
+<text x="207.56" y="368">534</text>
+<text x="20" y="396">50 · hybrid</text>
+<rect x="154" y="383" width="45.06" height="15" fill="#a84916"/>
+<text x="208.06" y="396">540</text>
+<text x="20" y="424">100 · direct</text>
+<rect x="154" y="411" width="575.00" height="15" fill="#315895"/>
+<text x="738.00" y="424">6891</text>
+<text x="20" y="452">100 · semantic</text>
+<rect x="154" y="439" width="43.64" height="15" fill="#007866"/>
+<text x="206.64" y="452">523</text>
+<text x="20" y="480">100 · hybrid</text>
+<rect x="154" y="467" width="44.98" height="15" fill="#a84916"/>
+<text x="207.98" y="480">539</text>
+</g></svg>

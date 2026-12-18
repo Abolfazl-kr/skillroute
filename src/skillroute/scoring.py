@@ -25,6 +25,12 @@ class Score:
     holdout: bool
 
 
+def candidate_recall(required: list[str], candidates: list[str]) -> float:
+    """Fraction of distinct required skills retained for an eligible case."""
+    distinct = set(required)
+    return len(distinct.intersection(candidates)) / len(distinct)
+
+
 def score(
     case: dict[str, Any],
     prediction: BaselineDecision | None,
@@ -45,8 +51,7 @@ def score(
     )
     recall = None
     if required and ranked is not None:
-        distinct = set(required)
-        recall = len(distinct.intersection(ranked[:3])) / len(distinct)
+        recall = candidate_recall(required, ranked[:3])
     return Score(
         correct,
         predicted_mode == mode(required, chained) if required else None,
