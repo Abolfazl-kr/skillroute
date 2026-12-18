@@ -1,1 +1,37 @@
 /docs/ai/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+.envrc
+secrets/
+*.pem
+*.key
+
+# Python environments and caches
+.venv*/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+
+# Packaging
+build/
+dist/
+*.egg-info/
+*.whl
+
+# Local diagnostics
+*.log
+.traces/
+traces/
+*.trace
+trace*.json
+trace*.jsonl
