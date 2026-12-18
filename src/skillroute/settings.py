@@ -1,5 +1,6 @@
 """Environment configuration for model access."""
 
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import Field, HttpUrl, SecretStr, field_validator
@@ -23,6 +24,24 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = Field(default=None, repr=False, exclude=True)
     llm_timeout_seconds: float = Field(default=120, gt=0, allow_inf_nan=False)
     llm_max_retries: int = Field(default=2, ge=0, le=3)
+
+    reference_input_usd_per_million: Decimal | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
+    reference_output_usd_per_million: Decimal | None = Field(
+        default=None, ge=0, allow_inf_nan=False
+    )
+    reference_rate_source: str | None = None
+
+    @field_validator(
+        "reference_input_usd_per_million",
+        "reference_output_usd_per_million",
+        "reference_rate_source",
+        mode="before",
+    )
+    @classmethod
+    def optional_reference(cls, value: object) -> object:
+        return (value.strip() or None) if isinstance(value, str) else value
 
     @field_validator("llm_model")
     @classmethod

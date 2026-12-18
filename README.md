@@ -39,6 +39,30 @@ with exponential backoff. Each attempt retains elapsed milliseconds and
 available token counts. Local reported cost is unknown. Use
 `ScriptedLLMClient` for offline tests.
 
+### Request accounting
+
+Use one `RequestAccounting(settings)` per request and a distinct step ID for
+each model call. Wrap the call with `await accounting.run(step_id, node, call)`
+and read `accounting.snapshot()` after the steps finish. Each record retains
+the original attempt. Cached input and reasoning tokens are already included
+in the provider counts. Wall time is measured from request creation, so
+overlapping calls do not inflate it.
+
+The smoke command shows provider-reported USD and a separate hypothetical
+reference comparison. Local Ollama billing remains unknown. The comparison
+does not measure electricity use. All three optional settings default to unset.
+
+| Variable | Meaning |
+| --- | --- |
+| `REFERENCE_INPUT_USD_PER_MILLION` | Nonnegative decimal USD per million input tokens |
+| `REFERENCE_OUTPUT_USD_PER_MILLION` | Nonnegative decimal USD per million output tokens |
+| `REFERENCE_RATE_SOURCE` | Public rate label, defaults to `user-supplied` when rates are provided |
+
+Each estimate requires both rates and both token counts. For example, 1,000
+input tokens at $2 per million and 500 output tokens at $4 per million give
+$0.004, even if a provider reports $0. Totals include retries once each.
+Partial totals show the number of known attempts. N/A means no value was available.
+
 ### Optional live check
 
 With a local Ollama server running and the exact local model already installed,

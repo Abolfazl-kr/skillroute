@@ -2,12 +2,14 @@ import asyncio
 import json
 import sys
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 
 import httpx
 import pytest
 from pydantic import BaseModel, HttpUrl
 
+from skillroute.accounting import RequestAccounting, Total
 from skillroute.factory import create_llm_client
 from skillroute.llm import GenerationError, Usage
 from skillroute.ollama import OllamaClient, OllamaError
@@ -276,6 +278,8 @@ def test_console_smoke(
         assert reply in report
     assert '{"language":"fa"}' in report
     assert "input_tokens=10 output_tokens=3" in report
+    assert "Provider-reported USD=N/A (partial, 0/2 known)" in report
+    assert "Hypothetical reference USD=N/A" in report
     assert "PASS both" in report
 
 
@@ -290,3 +294,70 @@ def test_smoke_failure(capsys: pytest.CaptureFixture[str]) -> None:
     assert asyncio.run(smoke(local(respond))) == 1
     report = capsys.readouterr().out
     assert "FAIL Persian text" in report and "hidden" not in report
+
+
+def test_local_accounting(monkeypatch: pytest.MonkeyPatch) -> None:
+    fixture = {
+        "model": "qwen4:latest",
+        "created_at": "2026-03-01T10:00:00Z",
+        "message": {"role": "assistant", "content": "سلام", "thinking": "hidden"},
+        "done": True,
+        "done_reason": "stop",
+        "total_duration": 910000000,
+        "prompt_eval_count": 1000,
+        "prompt_eval_duration": 250000000,
+        "eval_count": 500,
+        "eval_duration": 640000000,
+    }
+    client = local(lambda req: httpx.Response(200, json=fixture))
+    monkeypatch.setenv("REFERENCE_INPUT_USD_PER_MILLION", "2")
+    monkeypatch.setenv("REFERENCE_OUTPUT_USD_PER_MILLION", "4")
+    account = RequestAccounting(Settings())
+    asyncio.run(account.run("1", "chat", client.text("synthetic")))
+    report = account.snapshot()
+    (row,) = report.records
+    assert row.attempt.usage == Usage(1000, 500, 1500)
+    assert row.attempt.reported_usd is None
+    assert report.reported_usd == Total(None, 0, True)
+    assert report.estimated_usd == Total(Decimal("0.004"), 1, False)
+    assert "hidden" not in repr(report) and "synthetic" not in repr(report)
+
+
+def test_concurrent_requests(monkeypatch: pytest.MonkeyPatch) -> None:
+    barrier = asyncio.Barrier(4)
+
+    async def respond(req: httpx.Request) -> httpx.Response:
+        tokens = int(json.loads(req.content)["messages"][-1]["content"])
+        await barrier.wait()
+        return httpx.Response(
+            200,
+            json={
+                "message": {"content": "ok"},
+                "prompt_eval_count": tokens,
+                "eval_count": 1,
+            },
+        )
+
+    settings = Settings()
+    client = create_llm_client(settings, transport=httpx.MockTransport(respond))
+    clock = iter([1.0, 1.0, 1.125, 1.125])
+    monkeypatch.setattr("skillroute.accounting.perf_counter", lambda: next(clock))
+    first, second = RequestAccounting(settings), RequestAccounting(settings)
+
+    async def parallel() -> None:
+        await asyncio.gather(
+            first.run("a", "chat", client.text("10")),
+            second.run("a", "chat", client.text("100")),
+            first.run("b", "chat", client.text("20")),
+            second.run("b", "chat", client.text("200")),
+        )
+
+    asyncio.run(parallel())
+    left, right = first.snapshot(), second.snapshot()
+    assert left.request_id != right.request_id
+    assert left.total_tokens == Total(32, 2, False)
+    assert right.total_tokens == Total(302, 2, False)
+    for report in (left, right):
+        assert report.elapsed_ms == 125
+        assert [row.step_id for row in report.records] == ["a", "b"]
+        assert all(row.request_id == report.request_id for row in report.records)
