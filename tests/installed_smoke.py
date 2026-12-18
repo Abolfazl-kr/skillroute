@@ -1,9 +1,10 @@
-"""Pipe into the runtime image's isolated Python interpreter. No pytest required."""
+"""Exercise a production wheel or container with isolated Python and no models."""
 
 import json
 import os
 import sys
 from collections.abc import Sequence
+from importlib.metadata import distribution
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -29,6 +30,11 @@ class FakeEncoder:
 def main() -> None:
     assert os.geteuid() != 0
     assert Path(skillroute.__file__).resolve().is_relative_to(Path(sys.prefix))
+    entries = distribution("skillroute").entry_points.select(
+        group="console_scripts", name="agent"
+    )
+    (entry,) = entries
+    assert entry.load() is app
     assert find_spec("pytest") is None
     assert "CPUExecutionProvider" in ort.get_available_providers()
     assert not any(key.endswith(("_API_KEY", "_TOKEN")) for key in os.environ)
@@ -37,7 +43,14 @@ def main() -> None:
     assert settings.openrouter_api_key is None
     with NamedTemporaryFile(dir=settings.embedding_cache_dir) as probe:
         probe.write(b"ok")
-    index = SemanticIndex(packaged_manifests(), FakeEncoder(), settings)
+    manifests = packaged_manifests()
+    assert {item.routing.id for item in manifests} == {
+        "calculator",
+        "summarizer",
+        "translator",
+        "general_chat",
+    }
+    index = SemanticIndex(manifests, FakeEncoder(), settings)
     plan = {
         "status": "ready",
         "steps": [
@@ -66,6 +79,9 @@ def main() -> None:
         data = json.loads(result.output)
         assert data["output"] == "باد آمد."
         assert data["trace"]["attempts"] == 2
+        assert data["trace"]["steps"] == [
+            {"id": "summary", "skill": "summarizer", "depends_on": None}
+        ]
         assert runner.invoke(app, ["chat"], input=" ").exit_code == 2
     print(
         f"Installed package OK, uid={os.geteuid()}, cache writable, offline CLI passed."

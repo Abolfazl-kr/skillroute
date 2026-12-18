@@ -509,3 +509,38 @@ missed an expectation. These synthetic probes use a test-only schema and
 do not measure production routing accuracy.
 
 Build the installable wheel in `dist/` with `uv build --wheel`.
+
+### Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests
+with read-only repository access. On Ubuntu with Python 3.12 and uv 0.9.9,
+reproduce the Python checks from the project root as a non-root user.
+
+```sh
+uv sync --locked
+make check
+bash tests/wheel_smoke.sh
+```
+
+The wheel check installs locked production dependencies in a temporary
+environment under `/tmp`, installs the built wheel and runs both help commands
+outside the checkout. The wheel and image share `tests/installed_smoke.py`.
+It verifies the installed entry point, four manifests and three prompt files,
+then runs a Persian request through the graph with a scripted client and
+fake encoder. The checks require no credentials, Ollama or model weights.
+Dependency installation and image builds may need network access.
+
+CI validates both Compose configurations using `config --quiet`. It builds
+and runs help with only the base file. The Linux host-network override is
+never activated for execution. To repeat the isolated runtime check locally
+after building the same Compose project, run
+
+```sh
+docker compose --env-file /dev/null -f compose.yaml -p skillroute-ci build agent
+docker compose --env-file /dev/null -f compose.yaml -p skillroute-ci run --rm -T agent chat --help
+docker run --rm -i --pull=never --network none --entrypoint python \
+  skillroute-ci-agent -I - < tests/installed_smoke.py
+```
+
+Live tests remain opt-in outside CI. Local checks do not verify GitHub event
+delivery, hosted runner provisioning or action downloads.
