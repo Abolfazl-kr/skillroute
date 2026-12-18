@@ -1,0 +1,17 @@
+{
+  "SR-01": {"status":"ready","skills":["summarizer"],"dependent":false},
+  "SR-02": {"status":"ready","skills":["summarizer"],"dependent":false},
+  "SR-03": {"status":"ready","skills":["translator"],"dependent":false},
+  "SR-04": {"status":"ready","skills":["translator"],"dependent":false},
+  "SR-05": {"status":"ready","skills":["calculator"],"dependent":false},
+  "SR-06": {"status":"ready","skills":["calculator"],"dependent":false},
+  "SR-07": {"status":"ready","skills":["general_chat"],"dependent":false},
+  "SR-08": null,
+  "SR-09": {"status":"ready","skills":["translator","summarizer"],"dependent":true},
+  "SR-10": {"status":"ready","skills":["translator","summarizer"],"dependent":true},
+  "SR-11": {"status":"ready","skills":["translator","calculator"],"dependent":false},
+  "SR-12": {"status":"ready","skills":["calculator","calculator"],"dependent":false},
+  "SR-13": {"status":"clarification","skills":[],"dependent":false},
+  "SR-14": {"status":"unsupported","skills":[],"dependent":false},
+  "SR-15": {"status":"clarification","skills":[],"dependent":false}
+}

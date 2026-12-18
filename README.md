@@ -229,6 +229,32 @@ To verify the tool offline, run the following command.
 uv run --offline --locked python -c "from skillroute.arithmetic import calculate; print(calculate('۱۵ درصد از ۲۴۰'))"
 ```
 
+## Evaluate routing
+
+Run from the repository root with the frozen [evaluation data](evaluation/README.md).
+Choose exactly one source. `--fixtures` (alias `--offline`) uses scripted
+predictions and a fake encoder. Only `--live` calls the configured provider.
+
+```sh
+uv run agent evaluate --fixtures --strategy direct --split all
+uv run agent evaluate --offline --strategy hybrid --split development
+```
+
+For an optional local development run, prepare the selected model and the
+[encoder](#prepare-the-local-encoder) first. Use a fresh output filename.
+
+```sh
+uv run agent evaluate --live --strategy semantic --split development --output semantic-dev.json
+```
+
+Choose `direct`, `semantic` or `hybrid` and `all`, `development` or `holdout`.
+Defaults are `direct` and `all`. Keep holdout cases for final evaluation.
+Each invocation prints a single JSON report. The optional file contains the
+same report and cannot overwrite a previous run. Fixture metrics test the
+scorer only. Local live results remain ineligible for submission pending
+REQ-06 verification. See the [scoring rules](evaluation/README.md#metrics)
+for denominators and failure handling.
+
 ## Routing comparison and retrieval
 
 `direct_baseline(query, packaged_manifests())` includes **all** compact skill

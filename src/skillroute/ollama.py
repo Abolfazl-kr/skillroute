@@ -139,7 +139,15 @@ class OllamaClient:
             or data.get("done") is False
         ):
             content = None
-        return Attempt(number, self.model, status, elapsed, _usage(data)), content
+        # Preserve provider identity for single-model evaluation checks.
+        model = data.get("model", self.model)
+        if not isinstance(model, str) or not re.fullmatch(r"[a-zA-Z0-9._:/-]+", model):
+            model = "<invalid model>"
+        return Attempt(number, model, status, elapsed, _usage(data)), content
+
+    @property
+    def inference_options(self) -> dict[str, int]:
+        return {"temperature": 0, "seed": 0}
 
     async def _chat[T](
         self,
@@ -154,7 +162,7 @@ class OllamaClient:
             "model": self.model,
             "stream": False,
             "messages": messages,
-            "options": {"temperature": 0, "seed": 0},
+            "options": self.inference_options,
         }
         if schema is not None:
             body["format"] = schema

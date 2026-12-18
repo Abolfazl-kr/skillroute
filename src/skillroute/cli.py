@@ -3,15 +3,18 @@
 import asyncio
 import json
 import sys
+from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 from langsmith import tracing_context
 
 from skillroute.embeddings import EncoderUnavailable
+from skillroute.evaluation import Split, Strategy, evaluate
 from skillroute.factory import create_llm_client
 from skillroute.graph import build_graph
 from skillroute.llm import GenerationError
+from skillroute.ollama import OllamaError
 from skillroute.render import render_trace
 from skillroute.retrieval import SemanticIndex
 from skillroute.settings import Settings
@@ -85,3 +88,50 @@ def chat(
             render_trace(payload["trace"])
     if code:
         raise typer.Exit(code)
+
+
+@app.command("evaluate")
+def evaluate_command(
+    fixtures: Annotated[
+        bool,
+        typer.Option(
+            "--fixtures", "--offline", help="Replay synthetic predictions only."
+        ),
+    ] = False,
+    live: Annotated[
+        bool, typer.Option("--live", help="Use the configured provider for routing.")
+    ] = False,
+    strategy: Annotated[Strategy, typer.Option("--strategy")] = "direct",
+    split: Annotated[Split, typer.Option("--split")] = "all",
+    output: Annotated[
+        Path | None,
+        typer.Option(
+            "--output",
+            help="Save a new JSON report without overwriting existing files.",
+        ),
+    ] = None,
+) -> None:
+    """Evaluate routing from the repository root. Choose --fixtures or --live."""
+    if fixtures == live:
+        raise typer.BadParameter("Choose exactly one of --fixtures and --live.")
+    if output is not None and output.exists():
+        raise typer.BadParameter("Choose a new report path.")
+    try:
+        settings = Settings()
+        client = create_llm_client(settings) if live else None
+        with tracing_context(enabled=False):
+            report = asyncio.run(evaluate(settings, strategy, split, client=client))
+        text = json.dumps(report, ensure_ascii=False, indent=2, default=str)
+        if output is not None:
+            with output.open("x", encoding="utf-8") as file:
+                file.write(text + "\n")
+        typer.echo(text)
+    except (ValueError, OllamaError, OSError, EncoderUnavailable) as exc:
+        typer.echo(
+            "Evaluation aborted. Check the frozen data, settings, "
+            "model identity, encoder and output path.",
+            err=True,
+        )
+        raise typer.Exit(1) from exc
+    if live and report["failed_requests"]:
+        raise typer.Exit(1)
