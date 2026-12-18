@@ -1,0 +1,15 @@
+{
+  "routing": {
+    "id": "calculator",
+    "en": "Evaluate a numeric arithmetic expression or percentage with a tool.",
+    "fa": "عبارت حسابی یا درصد را با ابزار محاسبه کن."
+  },
+  "en": {
+    "keywords": ["calculate", "percent", "divide", "multiply", "sum"],
+    "examples": ["What is 18 percent of 650?"]
+  },
+  "fa": {
+    "keywords": ["حساب کن", "درصد", "جمع", "ضرب", "تقسیم"],
+    "examples": ["حاصل ۸۵ منهای ۳۷ چقدر است؟"]
+  }
+}

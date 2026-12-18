@@ -18,6 +18,20 @@ uv run --offline --locked python -I -c "import skillroute; print(skillroute.__fi
 The import should print the path to `skillroute/__init__.py`. No credentials
 or environment file are required. The task routing CLI is pending.
 
+## Skill registry
+
+Call `build_registry(handlers)` from `skillroute.registry` with trusted async
+handlers keyed by `summarizer`, `translator`, `calculator` and `general_chat`.
+The registry validates packaged JSON metadata and binds input contracts in
+Python. Each handler receives validated arguments and optional execution
+instructions. Concrete handlers and graph construction are pending.
+
+Use `skill.manifest.search_text()` for bilingual retrieval and
+`skill.manifest.routing` for compact routing metadata. Iterate
+`registry.items()` to construct execution nodes. Calling `skill.execute(args)`
+validates the resolved input before loading the selected prompt. The
+calculator receives no model prompt. Its handler must use an arithmetic tool.
+
 ## Local model access
 
 `Settings` reads environment variables and an optional local `.env` file.

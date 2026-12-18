@@ -1,0 +1,15 @@
+{
+  "routing": {
+    "id": "translator",
+    "en": "Translate supplied text into a specified target language.",
+    "fa": "متن داده‌شده را به زبان مقصد مشخص ترجمه کن."
+  },
+  "en": {
+    "keywords": ["translate", "target language", "in Persian"],
+    "examples": ["How do you say ‘The kettle is boiling’ in Persian?"]
+  },
+  "fa": {
+    "keywords": ["ترجمه", "برگردان", "به انگلیسی"],
+    "examples": ["معادل انگلیسی «درخت بادام شکوفه داد» چیست؟"]
+  }
+}

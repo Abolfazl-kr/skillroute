@@ -2,4 +2,4 @@
 
 ChatGPT assisted with planning SkillRoute.
 
-AI assistance also covered bilingual evaluation data, model settings, the local Ollama adapter, request accounting, test automation, offline tests and opt-in live model checks.
+AI assistance also covered bilingual evaluation data, model settings, the local Ollama adapter, request accounting, the skill registry and bilingual metadata, test automation, offline tests and opt-in live model checks.

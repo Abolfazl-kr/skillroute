@@ -1,0 +1,15 @@
+{
+  "routing": {
+    "id": "summarizer",
+    "en": "Condense supplied text while preserving its main points.",
+    "fa": "متن داده‌شده را با حفظ نکات اصلی کوتاه کن."
+  },
+  "en": {
+    "keywords": ["summarize", "brief", "key points", "shorten"],
+    "examples": ["Give the highlights of this notice: The north gate is closed. Use the west entrance until Friday."]
+  },
+  "fa": {
+    "keywords": ["خلاصه", "چکیده", "نکات مهم", "کوتاه کن"],
+    "examples": ["لب مطلب را بگو: تالار کوچک است و فقط مهمانان دارای دعوت‌نامه می‌توانند وارد شوند."]
+  }
+}

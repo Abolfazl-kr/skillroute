@@ -1,0 +1,15 @@
+{
+  "routing": {
+    "id": "general_chat",
+    "en": "Converse or answer general knowledge questions without external actions.",
+    "fa": "گفت‌وگو کن یا بدون انجام کار بیرونی به پرسش‌های عمومی پاسخ بده."
+  },
+  "en": {
+    "keywords": ["hello", "explain", "why", "conversation"],
+    "examples": ["How do migrating birds find their way?"]
+  },
+  "fa": {
+    "keywords": ["سلام", "چرا", "چطور", "توضیح بده"],
+    "examples": ["چرا برگ درختان در پاییز تغییر رنگ می‌دهد؟"]
+  }
+}
