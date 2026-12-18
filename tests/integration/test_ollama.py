@@ -246,3 +246,47 @@ def test_unrepresentable_schema_never_sent() -> None:
     client = local(lambda req: pytest.fail("unexpected request"))
     with pytest.raises(OllamaError, match="Unsupported output schema"):
         asyncio.run(client.structured("test", InvalidSchema))
+
+
+@pytest.mark.parametrize("reply", ["سلام!", "<think>hidden</think>سلام!"])
+def test_console_smoke(
+    reply: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def respond(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/tags":
+            return httpx.Response(
+                200, json={"models": [{"name": "qwen4:latest", "digest": "f" * 64}]}
+            )
+        answer = '{"language":"fa"}' if "format" in json.loads(req.content) else reply
+        return httpx.Response(
+            200,
+            json={
+                "message": {"content": answer, "thinking": "hidden"},
+                "prompt_eval_count": 10,
+                "eval_count": 3,
+            },
+        )
+
+    monkeypatch.setattr(sys, "argv", ["smoke", "--live"])
+    monkeypatch.setattr("skillroute.smoke.create_llm_client", lambda _: local(respond))
+    assert main() == 0
+    report = capsys.readouterr().out
+    assert "hidden" not in report and "synthetic-cloud-key" not in report
+    if reply == "سلام!":
+        assert reply in report
+    assert '{"language":"fa"}' in report
+    assert "input_tokens=10 output_tokens=3" in report
+    assert "PASS both" in report
+
+
+def test_smoke_failure(capsys: pytest.CaptureFixture[str]) -> None:
+    def respond(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/tags":
+            return httpx.Response(
+                200, json={"models": [{"name": "qwen4:latest", "digest": "f" * 64}]}
+            )
+        return httpx.Response(503, json={"error": "hidden"})
+
+    assert asyncio.run(smoke(local(respond))) == 1
+    report = capsys.readouterr().out
+    assert "FAIL Persian text" in report and "hidden" not in report

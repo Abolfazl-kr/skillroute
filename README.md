@@ -51,7 +51,8 @@ uv run python -m skillroute.smoke --live
 Without `--live` the command only displays help. The live check reads
 `GET /api/tags`, prints the selected tag and digest, then tests a short
 Persian text response and a schema-validated language code. It prints
-attempt metadata without prompt or response content. Exit code 0 indicates
+attempt status, token counts, elapsed time, the short Persian greeting
+when safe to display, and validated JSON. Exit code 0 indicates
 both checks passed. For a missing tag, check `LLM_MODEL` against the local
 inventory. For connection failures, check the server and `LLM_BASE_URL`.
 The client never pulls a model.
@@ -61,15 +62,40 @@ under the 35B total parameter limit and acceptance of local inference under
 REQ-06 remain unverified. Cloud support is optional future work. Retrieval
 embeddings will use a separate encoder.
 
-## Offline checks
+## Testing
 
-After syncing, run the following from the project root.
+Run `uv sync --locked` once from the repository root, then use `make help`.
+The Makefile uses `uv run --offline --locked` to avoid dependency downloads.
+Plain `uv run --offline --locked pytest` skips live tests. Offline checks need
+no credentials, model, Ollama server or environment file.
+
+| Command | Scope |
+| --- | --- |
+| `make test-unit` | Package import, settings, scripted client and dataset checks |
+| `make test-integration` | Ollama HTTP adapter and smoke command with mocked transport |
+| `make test` | All offline tests |
+| `make lint` | Ruff lint and formatting checks |
+| `make typecheck` | Strict mypy checks |
+| `make check` | Lint, type checking and all offline tests |
+| `make coverage` | Offline statement coverage with missing lines in the terminal |
+| `make smoke` | Quick live connection, digest and generation checks |
+| `make test-live` | Only tests marked `live` against local Ollama |
+| `make test-all` | Offline and live tests together |
+
+Run a single mocked test or explicitly enable a single live test with pytest.
 
 ```sh
-uv run --offline --locked pytest
-uv run --offline --locked ruff check .
-uv run --offline --locked ruff format --check .
-uv run --offline --locked mypy
+uv run --offline --locked pytest tests/integration/test_ollama.py::test_native_requests_and_usage
+uv run --offline --locked pytest --live tests/live/test_model.py::test_persian_summary
 ```
+
+Live tests use the settings above. No overrides are required if the defaults
+match your running server and installed model. Run `make smoke` first to check
+the tag and digest. A discovery error fails the live run. Check the server
+and exact tag, then review the timeout if generation stalls. An
+`invalid_output` failure means the response was missing or failed validation.
+A semantic assertion failure means the generated content or classification
+missed an expectation. These synthetic probes use a test-only schema and
+do not measure production routing accuracy.
 
 Build the installable wheel in `dist/` with `uv build --wheel`.

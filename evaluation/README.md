@@ -14,5 +14,5 @@ individual steps. Fallback reasons annotate the dataset only.
 
 Report the full 15-case result per [DEC-10](../docs/spec.md#dec-10--evaluation-and-routing-benchmark)
 and identify the holdout result separately. Validate the [schema](cases.schema.json)
-and dataset with `uv run --offline --locked pytest tests/test_evaluation.py`
+and dataset with `uv run --offline --locked pytest tests/unit/test_evaluation.py`
 after syncing dependencies.

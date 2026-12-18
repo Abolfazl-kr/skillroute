@@ -146,7 +146,7 @@ def test_invalid_output_stops_at_limit() -> None:
 def test_example_is_safe_and_environment_overrides_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    example = Path(__file__).resolve().parents[1] / ".env.example"
+    example = Path(__file__).resolve().parents[2] / ".env.example"
     Path(".env").write_bytes(example.read_bytes())
     monkeypatch.setenv("LLM_MAX_RETRIES", "0")
     settings = Settings()

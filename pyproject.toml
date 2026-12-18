@@ -19,12 +19,14 @@ dev = [
     "jsonschema>=4.26.0",
     "mypy>=1.18",
     "pytest>=8.4",
+    "pytest-cov>=7.1.0",
     "ruff>=0.14",
     "types-jsonschema>=4.26.0.20261006",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["live: requires an explicitly enabled local Ollama server and installed model"]
 addopts = "--import-mode=importlib"
 
 [tool.ruff.lint]

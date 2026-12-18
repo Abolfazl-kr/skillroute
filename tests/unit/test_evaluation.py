@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-DATA = Path(__file__).resolve().parents[1] / "evaluation"
+DATA = Path(__file__).resolve().parents[2] / "evaluation"
 type Case = dict[str, Any]
 
 
