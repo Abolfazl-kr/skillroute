@@ -24,7 +24,9 @@ Ready: one or two steps in request order with unique short IDs. For literal sour
 copy exact relevant content without surrounding quotes, preserving whitespace,
 digits and punctuation. Use kind step only when consuming an earlier step's result.
 Set return_both true only when the user explicitly requests both results.
-For independent steps use separate literals. Use arguments {} except translation,
+Set return_last true only for an explicit request for just the last result.
+Otherwise leave both flags false. For independent steps use separate literals.
+Use arguments {} except translation,
 which requires target_language explicitly requested by the user. Never guess.
 Clarification: missing content, missing target, unclear dependency, more than two
 operations, or mixed supported and unsupported actions. Identify the problem and

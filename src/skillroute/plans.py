@@ -68,10 +68,13 @@ class Step(StrictModel):
 class Ready(StrictModel):
     status: Literal["ready"]
     return_both: bool = False
+    return_last: bool = False
     steps: tuple[Step, ...] = Field(min_length=1, max_length=2)
 
     @model_validator(mode="after")
     def validate_plan(self, info: ValidationInfo) -> Self:
+        if self.return_last and self.return_both:
+            raise ValueError("Conflicting output preferences")
         scope: RoutingScope | None = info.context
         seen: set[str] = set()
         for step in self.steps:

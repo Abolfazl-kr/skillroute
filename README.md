@@ -235,12 +235,26 @@ and `state["output"]` for presentation. Each invocation has fresh `outcomes`
 keyed by step ID.
 
 Conditional edges select a registered skill or fallback. Clarifications and
-unsupported requests return the router's message. Independent pairs currently
-return `rejected` before either handler runs. A dependent step receives the
-exact first result. Aggregation returns the final value by default and labels
-both results in order when the router sets `return_both` on explicit request.
-A failed step stops the chain. The output shows any successful result and
-identifies failed and skipped steps. Aggregation makes no model calls.
+unsupported requests return the router's message. For independent steps, LangGraph
+dispatches two isolated `Send` inputs in one round, even for the same skill.
+A reducer merges outcomes by step ID and rejects duplicate writes. The join
+waits for both branches and sends their results to aggregation once. A failed
+or timed-out branch leaves its sibling running. The overall status is `failed`
+and the output includes any successful result. Check `outcome.timed_out` for
+a timeout. A dependent step receives the exact first result or is skipped
+when its prerequisite fails.
+
+Aggregation makes no model calls. Independent pairs show both results in plan
+order by default. Chains show the final result by default. Explicit requests
+for both or just the last use mutually exclusive `return_both` and `return_last`
+flags. Failures always show the outcome of each step.
+
+`state["elapsed_ms"]` measures wall time from router entry through aggregation
+or fallback. Each executed step has a separate `outcome.timing` with monotonic
+`start_ns`, `end_ns` and `elapsed_ms`. Skipped steps have no timing. Provider
+attempt durations remain separate. The offline barrier tests verify concurrent
+dispatch. A local server may queue requests, so GPU overlap and speedups are
+not guaranteed.
 
 Run the offline execution tests with
 `uv run --offline --locked pytest tests/integration/test_graph.py -v`.

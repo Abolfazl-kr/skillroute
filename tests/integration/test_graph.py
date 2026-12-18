@@ -1,11 +1,12 @@
 import asyncio
 import json
+from collections.abc import Mapping
 from unittest.mock import AsyncMock
 
 import pytest
 
 from skillroute.fake import Reply, ScriptedLLMClient
-from skillroute.graph import Outcome, build_graph
+from skillroute.graph import Outcome, build_graph, merge_outcomes
 from skillroute.llm import GenerationError
 from skillroute.registry import Skill, packaged_manifests
 from skillroute.retrieval import RoutingContext
@@ -27,8 +28,17 @@ def step(key: str, skill: str, literal: str | None = None) -> dict[str, object]:
     }
 
 
-def ready(*steps: dict[str, object], both: bool = False) -> Reply:
-    return Reply(json.dumps({"status": "ready", "steps": steps, "return_both": both}))
+def ready(*steps: dict[str, object], both: bool = False, last: bool = False) -> Reply:
+    return Reply(
+        json.dumps(
+            {
+                "status": "ready",
+                "steps": steps,
+                "return_both": both,
+                "return_last": last,
+            }
+        )
+    )
 
 
 @pytest.mark.parametrize(
@@ -100,6 +110,7 @@ def test_graph_reuse_and_repeated_skill() -> None:
         "router",
         "fallback",
         "aggregate",
+        "join",
         "__end__",
         "summarizer",
         "translator",
@@ -144,25 +155,16 @@ def test_second_failure_shows_first_result() -> None:
     )
 
 
-@pytest.mark.parametrize("status", ["clarification", "unsupported", "rejected"])
+@pytest.mark.parametrize("status", ["clarification", "unsupported"])
 def test_fallback(status: str, monkeypatch: pytest.MonkeyPatch) -> None:
     spy = AsyncMock()
     monkeypatch.setattr(Skill, "execute", spy)
-    if status == "rejected":
-        reply = ready(
-            step("start", "calculator", "2+3"), step("end", "calculator", "4+5")
-        )
-        query, message = (
-            "Calculate 2+3 and 4+5",
-            "Two independent tasks are not supported yet.",
-        )
-    else:
-        query, message = (
-            ("Translate 'tea'", "Which language?")
-            if status == "clarification"
-            else ("Send mail", "Cannot send mail.")
-        )
-        reply = Reply(json.dumps({"status": status, "message": message}))
+    query, message = (
+        ("Translate 'tea'", "Which language?")
+        if status == "clarification"
+        else ("Send mail", "Cannot send mail.")
+    )
+    reply = Reply(json.dumps({"status": status, "message": message}))
     graph = build_graph(ScriptedLLMClient([reply]), Catalog())
     state = asyncio.run(graph.ainvoke({"query": query}))
     assert state["status"] == status
@@ -190,3 +192,155 @@ def test_invalid_second_step_blocks_first(
     with pytest.raises(GenerationError):
         asyncio.run(graph.ainvoke({"query": "Calculate 1+2 then explain it"}))
     spy.assert_not_called()
+
+
+@pytest.mark.parametrize("repeat", [False, True])
+def test_parallel_overlap_and_one_join(
+    monkeypatch: pytest.MonkeyPatch, repeat: bool
+) -> None:
+    second = "calculator" if repeat else "translator"
+    source = "2+3" if repeat else "hello"
+    expected = "5" if repeat else "سلام"
+    plan = ready(step("z", "calculator", "7×6"), step("a", second, source))
+    client = ScriptedLLMClient([plan] if repeat else [plan, Reply(expected)])
+    query = (
+        "Calculate 7×6 and 2+3"
+        if repeat
+        else "Calculate 7×6 and translate hello to Persian"
+    )
+    entered: list[str] = []
+    finished: list[str] = []
+    barrier = asyncio.Barrier(2)
+    second_done = asyncio.Event()
+    execute = Skill.execute
+
+    async def gated(skill: Skill, args: Mapping[str, object]) -> str:
+        value = str(args.get("expression", args.get("text")))
+        entered.append(value)
+        await barrier.wait()
+        if value == "7×6":
+            await second_done.wait()
+        result = await execute(skill, args)
+        finished.append(value)
+        second_done.set()
+        return result
+
+    monkeypatch.setattr(Skill, "execute", gated)
+    # Script monotonic readings for request start, two starts, two ends and finish.
+    ticks = iter([0, 1, 2, 8, 9, 10])
+    monkeypatch.setattr(
+        "skillroute.graph.perf_counter_ns", lambda: next(ticks) * 1_000_000
+    )
+    graph = build_graph(client, Catalog())
+
+    async def run() -> None:
+        async with asyncio.timeout(5):
+            updates = [
+                update
+                async for update in graph.astream(
+                    {"query": query}, stream_mode="updates"
+                )
+            ]
+        assert sorted(entered) == sorted(["7×6", source])
+        assert finished == [source, "7×6"]
+        assert sum("join" in update for update in updates) == 1
+        aggregates = [
+            update["aggregate"] for update in updates if "aggregate" in update
+        ]
+        assert len(aggregates) == 1
+        assert aggregates[0]["output"] == (
+            f"Task 1 (calculator): 42\nTask 2 ({second}): {expected}"
+        )
+        assert aggregates[0]["status"] == "success"
+        assert aggregates[0]["elapsed_ms"] == 10
+        timings = [
+            outcome.timing
+            for update in updates
+            for node, change in update.items()
+            if node in {"calculator", "translator"}
+            for outcome in change["outcomes"].values()
+        ]
+        assert len(timings) == 2
+        assert sum(t.elapsed_ms for t in timings) == 14
+        assert max(t.start_ns for t in timings) < min(t.end_ns for t in timings)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("timeout", [True, False])
+def test_parallel_partial_failure(timeout: bool) -> None:
+    expression = "3+4" if timeout else "1/0"
+    plan = ready(
+        step("x", "calculator", expression), step("y", "translator", "hello"), last=True
+    )
+    client = ScriptedLLMClient([plan, Reply(None if timeout else "سلام")])
+    graph = build_graph(client, Catalog())
+    query = (
+        f"Calculate {expression} and translate hello to Persian. Only show the latter."
+    )
+    state = asyncio.run(graph.ainvoke({"query": query}))
+    assert state["status"] == "failed"
+    failed, successful = ("y", "x") if timeout else ("x", "y")
+    assert state["outcomes"][failed].status == "failed"
+    assert state["outcomes"][failed].timed_out is timeout
+    assert state["outcomes"][failed].timing is not None
+    assert state["outcomes"][successful] == Outcome(
+        "success", "7" if timeout else "سلام"
+    )
+    assert state["output"] == (
+        "Task 1 (calculator): 7\nTask 2 (translator): Execution failed."
+        if timeout
+        else "Task 1 (calculator): Execution failed.\nTask 2 (translator): سلام"
+    )
+
+
+def test_parallel_last_only() -> None:
+    plan = ready(
+        step("x", "calculator", "4+5"), step("y", "calculator", "2+3"), last=True
+    )
+    graph = build_graph(ScriptedLLMClient([plan]), Catalog())
+    state = asyncio.run(
+        graph.ainvoke({"query": "Compute 4+5 and 2+3. Only show the last."})
+    )
+    assert state["output"] == "5"
+    assert state["outcomes"] == {
+        "x": Outcome("success", "9"),
+        "y": Outcome("success", "5"),
+    }
+
+
+def test_reducer_rejects_duplicate_step() -> None:
+    result = {"a": Outcome("success", "7")}
+    with pytest.raises(ValueError, match="Duplicate step"):
+        merge_outcomes(result, result)
+
+
+def test_timeout_does_not_cancel_pending_sibling(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plan = ready(step("x", "calculator", "1+2"), step("y", "calculator", "4+5"))
+    graph = build_graph(ScriptedLLMClient([plan]), Catalog())
+    pending = asyncio.Event()
+    expired = asyncio.Event()
+    execute = Skill.execute
+
+    async def gated(skill: Skill, args: Mapping[str, object]) -> str:
+        if args["expression"] == "1+2":
+            await pending.wait()
+            expired.set()
+            raise TimeoutError("private timeout detail")
+        pending.set()
+        await expired.wait()
+        return await execute(skill, args)
+
+    monkeypatch.setattr(Skill, "execute", gated)
+
+    async def run() -> None:
+        async with asyncio.timeout(5):
+            state = await graph.ainvoke({"query": "Compute 1+2 and 4+5"})
+        assert state["outcomes"]["x"].timed_out
+        assert state["outcomes"]["y"] == Outcome("success", "9")
+        assert "private" not in state["output"]
+        assert "Task 2 (calculator): 9" in state["output"]
+
+    asyncio.run(run())
