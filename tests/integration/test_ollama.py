@@ -361,3 +361,18 @@ def test_concurrent_requests(monkeypatch: pytest.MonkeyPatch) -> None:
         assert report.elapsed_ms == 125
         assert [row.step_id for row in report.records] == ["a", "b"]
         assert all(row.request_id == report.request_id for row in report.records)
+
+
+def test_docker_desktop_host_is_explicit(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings().llm_base_url.host == "127.0.0.1"
+    monkeypatch.setenv("LLM_BASE_URL", "http://host.docker.internal:11434")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == "http://host.docker.internal:11434/api/chat"
+        assert "authorization" not in request.headers
+        return httpx.Response(200, json={"message": {"content": "ok"}})
+
+    assert asyncio.run(local(handler).text("hello")).value == "ok"
+    monkeypatch.setenv("LLM_BASE_URL", "http://host.docker.internal.example:11434")
+    with pytest.raises(ValueError, match="loopback"):
+        Settings()

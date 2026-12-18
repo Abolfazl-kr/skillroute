@@ -55,7 +55,9 @@ class OllamaClient:
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if base_url.host not in LOCAL_HOSTS or base_url.username or base_url.password:
-            raise ValueError("Ollama requires a loopback URL without credentials")
+            raise ValueError(
+                "Ollama requires loopback or host.docker.internal without credentials"
+            )
         if not re.fullmatch(r"[a-zA-Z0-9._:/-]+", model) or model.lower().endswith(
             (":cloud", "-cloud")
         ):

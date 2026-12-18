@@ -1,0 +1,26 @@
+# Allow only the packaging inputs, Python modules and runtime catalog.
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!src/skillroute/*.py
+!src/skillroute/catalog/*.json
+!src/skillroute/catalog/*.txt
+
+**/.env*
+**/*.env*
+**/.git*
+**/.hg
+**/.svn
+**/.venv
+**/__pycache__
+**/.cache
+**/*cache*/
+**/*credential*
+**/*secret*
+**/*key.*
+**/*.pem
+**/*.p12
+**/.ssh
+**/.aws
+**/*trace*

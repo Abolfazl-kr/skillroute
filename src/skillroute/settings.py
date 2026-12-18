@@ -9,7 +9,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 type RetrievalMode = Literal["semantic", "hybrid"]
 
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "host.docker.internal"}
 
 
 class Settings(BaseSettings):
@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     @classmethod
     def validate_url(cls, value: HttpUrl) -> HttpUrl:
         if value.scheme == "http" and value.host not in LOCAL_HOSTS:
-            raise ValueError("HTTP requires a loopback host")
+            raise ValueError("HTTP requires a loopback host or host.docker.internal")
         if any((value.username, value.password, value.query, value.fragment)):
             raise ValueError("Use an endpoint without credentials, query or fragment")
         return value

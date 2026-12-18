@@ -57,6 +57,88 @@ Wall time includes local index setup and graph execution. Stage durations
 can overlap or include nested calls and should not be added together.
 Narrow terminals use a compact table. Set `NO_COLOR=1` for plain output.
 
+## Docker CLI
+
+Use Docker Compose v2 from the project root. Both image stages use
+`python:3.12-slim`. The builder runs uv 0.9.9 against `uv.lock` and installs
+the package non-editably with production dependencies. Only the installed
+environment enters the runtime image. The CLI runs as UID 10001, publishes
+no ports and exits after each request. Compose maps explicit runtime settings
+from the shell or project `.env`. No credentials or model files are needed
+for help or the offline smoke test.
+
+```sh
+docker compose config --quiet
+docker compose -f compose.yaml -f compose.linux.yaml config --quiet
+docker compose build agent
+docker compose run --rm agent --help
+docker compose run --rm agent chat --help
+docker compose --env-file /dev/null run --rm -T --entrypoint python agent -I - < tests/installed_smoke.py
+```
+
+The smoke test checks the installed resources, CPU runtime, writable cache,
+user ID and UTF-8 CLI with a fake encoder and client. It makes no downloads.
+Use a POSIX shell for the redirection examples. The entrypoint is `agent`,
+so put its command and flags after the service name.
+
+### Prepare the container cache once
+
+The first encoder download is explicit and requires network access. The
+following command downloads just the two [E5 files](#prepare-the-local-encoder)
+(about 135 MB) into the named `embeddings` volume. Skip it when the files are
+already present. The host's `EMBEDDING_CACHE_DIR` is separate.
+
+```sh
+docker compose run --rm -T --entrypoint python agent -I - <<'PYTHON'
+import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
+cache = Path(os.environ["EMBEDDING_CACHE_DIR"])
+base = "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/"
+for remote in ("tokenizer.json", "onnx/model_int8.onnx"):
+    target = cache / Path(remote).name
+    if not target.exists():
+        temp = target.with_suffix(".part")
+        urlretrieve(base + remote, temp)
+        temp.replace(target)
+PYTHON
+```
+
+Later runs reuse the volume across `run --rm` invocations and image rebuilds
+in the same Compose project. An empty or removed volume needs preparation
+again. Ordinary chat never fetches weights. Keep Ollama and its already
+installed chat model outside the image.
+
+### Reach the existing Ollama server
+
+On Docker Desktop use the default configuration when the host service is
+reachable at `http://host.docker.internal:11434`. The Compose-specific
+`DOCKER_LLM_BASE_URL` controls the container destination. Local `uv run`
+keeps its own `LLM_BASE_URL`, normally `http://127.0.0.1:11434`. A bridged
+container's loopback points to itself. Do not expose Ollama publicly.
+
+```sh
+docker compose run --rm agent chat --trace "۱۵ درصد از ۲۴۰ چقدر است؟"
+printf '%s' 'سلام، حالت چطور است؟' | docker compose run --rm -T agent chat --json
+```
+
+On native Linux, if Ollama listens only on the Docker host's loopback,
+opt into the override **only for trusted local development**. Host networking
+lets the container reach other host services too. The override explicitly
+sets the container URL to `http://127.0.0.1:11434` without publishing ports.
+
+```sh
+docker compose -f compose.yaml -f compose.linux.yaml run --rm agent chat --trace "سلام"
+```
+
+With a VM or remote Docker engine, host networking refers to the engine's
+host. Its loopback may be inside the VM, separate from the machine running
+the CLI. Desktop hostname reachability also depends on the VM and firewall.
+If the existing loopback service is unreachable, use the local CLI on the
+Ollama host. The Compose project does not start a server or pull chat models.
+Exit codes and JSON output follow the [local CLI](#run-a-request).
+
 ## Skill registry
 
 Call `build_registry(handlers)` from `skillroute.registry` with trusted async
@@ -332,7 +414,7 @@ using [.env.example](.env.example). Ollama needs no API key.
 | --- | --- | --- |
 | `LLM_PROVIDER` | `ollama` | Only built-in provider. No automatic fallback. |
 | `LLM_MODEL` | `qwen4:latest` | Exact tag of an already installed local model. |
-| `LLM_BASE_URL` | `http://127.0.0.1:11434` | Loopback server root, without `/api`. |
+| `LLM_BASE_URL` | `http://127.0.0.1:11434` | Local server root, without `/api`. Compose sets its own URL. |
 | `LLM_TIMEOUT_SECONDS` | 120 | Positive finite timeout per request. |
 | `LLM_MAX_RETRIES` | 2 | Additional chat attempts, from 0 to 3. |
 

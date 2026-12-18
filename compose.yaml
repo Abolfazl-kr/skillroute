@@ -1,0 +1,20 @@
+services:
+  agent:
+    build: .
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen4:latest}
+      LLM_BASE_URL: ${DOCKER_LLM_BASE_URL:-http://host.docker.internal:11434}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      RETRIEVAL_MODE: ${RETRIEVAL_MODE:-semantic}
+      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-3}
+      ROUTER_SKILL_TOKEN_BUDGET: ${ROUTER_SKILL_TOKEN_BUDGET:-600}
+      REFERENCE_INPUT_USD_PER_MILLION: ${REFERENCE_INPUT_USD_PER_MILLION:-}
+      REFERENCE_OUTPUT_USD_PER_MILLION: ${REFERENCE_OUTPUT_USD_PER_MILLION:-}
+      REFERENCE_RATE_SOURCE: ${REFERENCE_RATE_SOURCE:-}
+    volumes:
+      - embeddings:/home/agent/cache
+
+volumes:
+  embeddings:

@@ -2,4 +2,4 @@
 
 ChatGPT assisted with planning SkillRoute.
 
-AI assistance also covered bilingual evaluation data, model settings, the local Ollama adapter, request accounting, the skill registry, bilingual metadata, the calculator, text handlers and their runtime templates, semantic and BM25 retrieval, rank fusion, routing comparisons, LangGraph routing, sequential and concurrent execution, the CLI and its local trace reports, test automation, offline tests and opt-in live model checks.
+AI assistance also covered bilingual evaluation data, model settings, the local Ollama adapter, request accounting, the skill registry, bilingual metadata, the calculator, text handlers and their runtime templates, semantic and BM25 retrieval, rank fusion, routing comparisons, LangGraph routing, sequential and concurrent execution, the CLI and its local trace reports, Docker packaging and offline image checks, test automation, offline tests and opt-in live model checks.
