@@ -12,9 +12,11 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "jsonschema>=4.26.0",
     "mypy>=1.18",
     "pytest>=8.4",
     "ruff>=0.14",
+    "types-jsonschema>=4.26.0.20261006",
 ]
 
 [tool.pytest.ini_options]

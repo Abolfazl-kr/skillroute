@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SkillRoute routing evaluation",
+  "type": "array",
+  "minItems": 15,
+  "maxItems": 15,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "split", "language", "prompt", "expected"],
+    "properties": {
+      "id": {"type": "string", "pattern": "^SR-(0[1-9]|1[0-5])$"},
+      "split": {"enum": ["development", "holdout"]},
+      "language": {"$ref": "#/$defs/language"},
+      "prompt": {"type": "string", "pattern": "\\S"},
+      "expected": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "steps"],
+        "properties": {
+          "status": {"enum": ["ready", "clarification", "unsupported"]},
+          "reason": {"enum": ["missing_target", "unsupported_action", "over_limit"]},
+          "steps": {
+            "type": "array",
+            "maxItems": 2,
+            "prefixItems": [{"properties": {"depends_on": {"type": "null"}}}],
+            "allOf": [{"items": {"$ref": "#/$defs/step"}}]
+          }
+        },
+        "if": {"properties": {"status": {"const": "ready"}}},
+        "then": {
+          "not": {"required": ["reason"]},
+          "properties": {"steps": {"minItems": 1}}
+        },
+        "else": {
+          "required": ["reason"],
+          "properties": {"steps": {"maxItems": 0}},
+          "if": {"properties": {"status": {"const": "unsupported"}}},
+          "then": {"properties": {"reason": {"const": "unsupported_action"}}},
+          "else": {"properties": {"reason": {"enum": ["missing_target", "over_limit"]}}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "language": {"enum": ["fa", "en"]},
+    "step": {
+      "type": "object",
+      "required": ["skill", "depends_on"],
+      "additionalProperties": false,
+      "properties": {
+        "skill": {"enum": ["summarizer", "translator", "calculator", "general_chat"]},
+        "depends_on": {"enum": [null, 1]},
+        "target_language": {"$ref": "#/$defs/language"},
+        "numeric_result": {"type": "number"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"skill": {"const": "translator"}}},
+          "then": {"required": ["target_language"]},
+          "else": {"not": {"required": ["target_language"]}}
+        },
+        {
+          "if": {"properties": {"skill": {"const": "calculator"}}},
+          "then": {"required": ["numeric_result"]},
+          "else": {"not": {"required": ["numeric_result"]}}
+        }
+      ]
+    }
+  }
+}
