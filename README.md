@@ -1,6 +1,6 @@
 # SkillRoute
 
-SkillRoute is a planned Persian and English CLI for routing tasks. The package includes
+SkillRoute is a Persian and English CLI for routing tasks. The package includes
 an async Ollama adapter and an offline scripted client. See the [specification](docs/spec.md)
 for planned behavior and [AI usage](docs/ai-usage.md) for development disclosures.
 
@@ -16,7 +16,46 @@ uv run --offline --locked python -I -c "import skillroute; print(skillroute.__fi
 ```
 
 The import should print the path to `skillroute/__init__.py`. No credentials
-or environment file are required. The task routing CLI is pending.
+or environment file are required for import or help.
+
+## Run a request
+
+Run `uv run agent chat --help` for the installed options. Before sending a
+request, [prepare the local encoder](#prepare-the-local-encoder) and start
+[Ollama with the selected model](#local-model-access). Quote one prompt or
+omit it to read all of stdin, including line breaks.
+
+```sh
+uv run agent chat "۱۵ درصد از ۲۴۰ چقدر است؟"
+printf '%s' 'Translate "A new day" into Persian.' | uv run agent chat --trace
+uv run agent chat --json "سلام"
+uv run agent chat --trace --json "Calculate 9 * 8 and explain rain."
+```
+
+By default the command prints only the answer. `--json` emits one object with
+`status` and `output`. Adding `--trace` includes a nested `trace` object in that
+same JSON document. USD values and rates use decimal strings to preserve small
+amounts. Missing values are null. Exit codes are 0 for success, clarification
+or unsupported requests, 1 for technical or execution failures including
+partial failures, and 2 for missing input or usage errors.
+
+### Read a trace
+
+`--trace` is safe to use locally without any API key. The CLI disables external
+LangSmith tracing while invoking the graph. The local report excludes prompt
+payloads, raw completions, hidden reasoning and credentials. Use only a public
+label for the rate source. The answer itself can contain supplied content.
+For sensitive input, prefer stdin to keep it out of shell arguments.
+
+The report shows provider, configured model, candidate ranks, mode and step
+dependencies. Each model attempt has a numbered row, including retries.
+Unnumbered rows show stages and actual math calls. A dash means inapplicable,
+N/A means unknown, and a reported zero means the provider explicitly reported
+zero. Local Ollama billing is N/A. [Reference estimates](#request-accounting)
+are hypothetical. Partial totals show known attempts over all attempts.
+Wall time includes local index setup and graph execution. Stage durations
+can overlap or include nested calls and should not be added together.
+Narrow terminals use a compact table. Set `NO_COLOR=1` for plain output.
 
 ## Skill registry
 
@@ -313,7 +352,7 @@ the original attempt. Cached input and reasoning tokens are already included
 in the provider counts. Wall time is measured from request creation, so
 overlapping calls do not inflate it.
 
-The smoke command shows provider-reported USD and a separate hypothetical
+The CLI trace and smoke command show provider-reported USD and a separate hypothetical
 reference comparison. Local Ollama billing remains unknown. The comparison
 does not measure electricity use. All three optional settings default to unset.
 

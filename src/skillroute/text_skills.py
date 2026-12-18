@@ -1,7 +1,9 @@
 """Request-local text handlers using the shared generation interface."""
 
 import json
+from collections.abc import Callable
 
+from skillroute.arithmetic import calculate
 from skillroute.calculator import Calculator
 from skillroute.contracts import (
     GeneralChatInput,
@@ -60,7 +62,9 @@ class TextSkills:
         return await self._generate(prompt, "message", args.message)
 
 
-def request_registry(client: LLMClient, original_query: str) -> SkillRegistry:
+def request_registry(
+    client: LLMClient, original_query: str, *, tool: Callable[[str], str] = calculate
+) -> SkillRegistry:
     """Bind all four handlers for one invocation. Never cache this registry."""
     text = TextSkills(client, original_query)
     return build_registry(
@@ -68,6 +72,6 @@ def request_registry(client: LLMClient, original_query: str) -> SkillRegistry:
             "summarizer": text.summarize,
             "translator": text.translate,
             "general_chat": text.chat,
-            "calculator": Calculator(client),
+            "calculator": Calculator(client, tool=tool),
         }
     )

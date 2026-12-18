@@ -1,24 +1,28 @@
 """Stateless execution of validated single, dependent and independent requests."""
 
+from collections.abc import Awaitable, Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field
+from functools import partial
 from time import perf_counter_ns
-from typing import Annotated, Literal, NotRequired
+from typing import Annotated, Literal, NotRequired, Protocol
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
 from langgraph.types import Command, Send
 
 from skillroute.llm import GenerationError, LLMClient
 from skillroute.plans import PreviousResult, Ready, Step
 from skillroute.registry import packaged_manifests
 from skillroute.routing import (
-    AsyncNode,
     Retriever,
     RoutingInput,
     RoutingState,
     routing_node,
 )
 from skillroute.text_skills import request_registry
+from skillroute.tracing import RequestTrace, Row, TracedClient, TracedRetriever
 
 
 @dataclass(frozen=True)
@@ -89,15 +93,41 @@ async def _fallback(state: ExecutionState) -> dict[str, object]:
     }
 
 
-def _execution_node(client: LLMClient, skill_id: str) -> AsyncNode[StepInput]:
-    async def execute(state: StepInput) -> dict[str, object]:
+class RuntimeNode[S, R](Protocol):
+    async def __call__(self, state: S, *, runtime: Runtime[RequestTrace]) -> R: ...
+
+
+def _measured[R](
+    node: str, action: Callable[[ExecutionState], Awaitable[R]]
+) -> RuntimeNode[ExecutionState, R]:
+    async def run(state: ExecutionState, *, runtime: Runtime[RequestTrace]) -> R:
+        trace = runtime.context
+        with trace.stage(node) if trace else nullcontext():
+            return await action(state)
+
+    return run
+
+
+def _execution_node(
+    client: LLMClient, skill_id: str
+) -> RuntimeNode[StepInput, dict[str, object]]:
+    async def execute(
+        state: StepInput, *, runtime: Runtime[RequestTrace]
+    ) -> dict[str, object]:
         step = state.step
         assert step.skill == skill_id
         started = perf_counter_ns()
         result = None
         timed_out = False
         try:
-            skill = request_registry(client, state.query)[skill_id]
+            if trace := runtime.context:
+                tracked = TracedClient(client, trace, step.id, skill_id)
+                registry = request_registry(
+                    tracked, state.query, tool=partial(trace.math, step.id)
+                )
+            else:
+                registry = request_registry(client, state.query)
+            skill = registry[skill_id]
             arguments = step.resolve(state.previous)
             result = await skill.execute(arguments.model_dump())
         except GenerationError as exc:
@@ -111,6 +141,15 @@ def _execution_node(client: LLMClient, skill_id: str) -> AsyncNode[StepInput]:
         outcome = Outcome(
             "success" if result is not None else "failed", result, timing, timed_out
         )
+        if runtime.context:
+            runtime.context.stages.append(
+                Row(
+                    skill_id,
+                    step.id,
+                    "timeout" if timed_out else outcome.status,
+                    timing.elapsed_ms,
+                )
+            )
         return {"outcomes": {step.id: outcome}}
 
     return execute
@@ -171,20 +210,31 @@ async def _aggregate(state: ExecutionState) -> dict[str, object]:
 
 def build_graph(
     client: LLMClient, retriever: Retriever
-) -> CompiledStateGraph[ExecutionState, None, RoutingInput, ExecutionState]:
-    route = routing_node(client, retriever)
-
-    async def timed_route(state: RoutingState) -> dict[str, object]:
+) -> CompiledStateGraph[ExecutionState, RequestTrace, RoutingInput, ExecutionState]:
+    async def timed_route(
+        state: RoutingState, *, runtime: Runtime[RequestTrace]
+    ) -> dict[str, object]:
         started = perf_counter_ns()
-        return {**await route(state), "started_ns": started}
+        trace = runtime.context
+        with trace.stage("router") if trace else nullcontext():
+            # The reserved prefix cannot collide with validated step IDs.
+            route = routing_node(
+                TracedClient(client, trace, "@router", "router") if trace else client,
+                TracedRetriever(retriever, trace) if trace else retriever,
+            )
+            return {**await route(state), "started_ns": started}
 
-    graph = StateGraph(ExecutionState, input_schema=RoutingInput)
+    graph = StateGraph(
+        ExecutionState, input_schema=RoutingInput, context_schema=RequestTrace
+    )
     graph.add_node("router", timed_route)
     graph.add_edge(START, "router")
-    graph.add_node("fallback", _fallback)
-    graph.add_node("aggregate", _aggregate)
+    graph.add_node("fallback", _measured("fallback", _fallback))
+    graph.add_node("aggregate", _measured("aggregate", _aggregate))
     skills = [manifest.routing.id for manifest in packaged_manifests()]
-    graph.add_node("join", _join, destinations=(*skills, "aggregate"))
+    graph.add_node(
+        "join", _measured("join", _join), destinations=(*skills, "aggregate")
+    )
     graph.add_conditional_edges("router", _dispatch, [*skills, "fallback"])
     for skill_id in skills:
         graph.add_node(skill_id, _execution_node(client, skill_id))
