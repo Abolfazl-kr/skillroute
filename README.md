@@ -108,15 +108,15 @@ To verify the tool offline, run the following command.
 uv run --offline --locked python -c "from skillroute.arithmetic import calculate; print(calculate('۱۵ درصد از ۲۴۰'))"
 ```
 
-## Routing comparison and semantic retrieval
+## Routing comparison and retrieval
 
 `direct_baseline(query, packaged_manifests())` includes **all** compact skill
 descriptions for evaluation only. `SemanticIndex.local(Settings())` builds an
-in-memory passage index once at application startup. Reuse it across requests.
-Both paths produce a routing context. In an async evaluation, call
+in-memory passage and BM25 indexes once at application startup. Reuse them
+across requests. All modes produce a routing context. In an async evaluation, call
 `await context.route(client)` for a structured prediction of status, ordered
 skill IDs and dependency. Score predictions separately. No handler runs.
-Neither path loads execution templates or sends examples or keywords to chat.
+Only the compact descriptions reach chat. Execution templates stay unloaded.
 
 ### Prepare the local encoder
 
@@ -149,10 +149,39 @@ from skillroute.settings import Settings
 
 index = SemanticIndex.local(Settings())
 query = "این عبارت را به انگلیسی ترجمه کن: آسمان صاف است."
-for context in (direct_baseline(query, packaged_manifests()), index.search(query)):
-    print([item.id for item in context.candidates], context.metadata_tokens_estimate)
+print(direct_baseline(query, packaged_manifests()).trace)
+for mode in ("semantic", "hybrid"):
+    print(index.search(query, mode=mode).trace)
 PYTHON
 ```
+
+### Semantic and hybrid modes
+
+`RETRIEVAL_MODE=semantic` preserves the default. Set it to `hybrid` to
+combine semantic and lexical ranks. The optional `mode` argument overrides
+this setting for one search. Both modes use the same query windows, catalog
+and metadata budget. Neither requires expected labels.
+
+BM25 uses one document per skill containing both languages' descriptions,
+keywords and examples. Tokenization applies Unicode NFKC, case folding,
+Persian forms of Arabic kaf and yeh, ASCII digits and removal of Arabic
+vowel marks and tatweel. Punctuation and half-spaces separate words. A short
+English and Persian stop list removes common function words. Distinct query
+terms contribute once. BM25 uses `k1=1.2`, `b=0.75` and positive IDF
+`ln(1 + (N - df + 0.5) / (df + 0.5))`.
+
+Hybrid retrieval sums `1 / (60 + rank)` over the two one-based rankings
+before applying top K and the budget. The constant 60 limits the effect of
+small rank differences. Each ID contributes once per list. Skills without
+lexical hits receive only their semantic contribution. With zero lexical
+hits the semantic order is unchanged. Ties use ascending skill ID.
+
+`context.trace` reports the mode, selected IDs, one-based ranks before budget
+filtering, semantic and lexical ranks when available, serialized metadata
+bytes and estimated tokens. It excludes user content. For recall, compare
+the actual retained candidates with labels independently of model predictions.
+A correct guess outside the candidate set still counts as a retrieval miss.
+Relative retrieval quality remains unmeasured.
 
 ### Ranking and budget
 

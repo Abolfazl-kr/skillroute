@@ -7,6 +7,8 @@ from typing import Literal
 from pydantic import Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+type RetrievalMode = Literal["semantic", "hybrid"]
+
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 
 
@@ -26,6 +28,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=120, gt=0, allow_inf_nan=False)
     llm_max_retries: int = Field(default=2, ge=0, le=3)
 
+    retrieval_mode: RetrievalMode = "semantic"
     retrieval_top_k: int = Field(default=3, gt=0)
     router_skill_token_budget: int = Field(default=600, gt=0)
     embedding_cache_dir: Path = Path("~/.cache/skillroute/multilingual-e5-small")

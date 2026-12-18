@@ -1,7 +1,7 @@
-"""Compact routing contexts for direct evaluation and bounded semantic retrieval."""
+"""Compact routing contexts for direct, semantic and hybrid evaluation."""
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -9,9 +9,10 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field
 
 from skillroute.embeddings import Encoder, LocalE5
+from skillroute.lexical import BM25Index
 from skillroute.llm import LLMClient, Result
 from skillroute.registry import Manifest, RoutingDescription, packaged_manifests
-from skillroute.settings import Settings
+from skillroute.settings import RetrievalMode, Settings
 
 _HEADER = (
     "Identify the requested skills using only the listed IDs. Do not execute tasks. "
@@ -23,6 +24,26 @@ _HEADER = (
     "empty skills and dependent false.\nSkills: "
 )
 _SEPARATOR = "\nUser request:\n"
+
+
+RRF_K = 60
+
+
+def reciprocal_rank_fusion(*rankings: Sequence[str]) -> list[str]:
+    """Each distinct skill contributes once per list, using one-based ranks."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, key in enumerate(dict.fromkeys(ranking), 1):
+            scores[key] = scores.get(key, 0.0) + 1 / (RRF_K + rank)
+    return sorted(scores, key=lambda key: (-scores[key], key))
+
+
+@dataclass(frozen=True)
+class CandidateRank:
+    skill_id: str
+    rank: int
+    semantic_rank: int | None = None
+    lexical_rank: int | None = None
 
 
 def estimate_tokens(text: str) -> int:
@@ -43,6 +64,18 @@ class BaselineDecision(BaseModel):
 class RoutingContext:
     query: str = field(repr=False)
     candidates: tuple[RoutingDescription, ...]
+    mode: Literal["direct", "semantic", "hybrid"] = "direct"
+    ranks: tuple[CandidateRank, ...] = ()
+
+    @property
+    def trace(self) -> dict[str, object]:
+        """Only selected candidates, with ranks before budget filtering."""
+        return {
+            "mode": self.mode,
+            "candidates": [asdict(row) for row in self.ranks],
+            "metadata_bytes": len(self.metadata.encode("utf-8")),
+            "metadata_tokens_estimate": self.metadata_tokens_estimate,
+        }
 
     @property
     def metadata(self) -> str:
@@ -75,7 +108,9 @@ class RoutingContext:
 
 def direct_baseline(query: str, manifests: Iterable[Manifest]) -> RoutingContext:
     """Unbounded evaluation only. Never used as an encoder fallback."""
-    return RoutingContext(query, tuple(m.routing for m in manifests))
+    entries = tuple(m.routing for m in manifests)
+    ranks = tuple(CandidateRank(entry.id, i) for i, entry in enumerate(entries, 1))
+    return RoutingContext(query, entries, ranks=ranks)
 
 
 def _unit_vectors(encoder: Encoder, texts: Sequence[str]) -> NDArray[np.float64]:
@@ -98,11 +133,15 @@ class SemanticIndex:
         self._entries = tuple(item.routing for item in catalog)
         if not catalog or len({item.id for item in self._entries}) != len(catalog):
             raise ValueError("Expected a nonempty catalog with unique IDs")
+        self._mode = settings.retrieval_mode
+        self._by_id = {entry.id: entry for entry in self._entries}
+        documents = {item.routing.id: item.search_text() for item in catalog}
+        self._lexical = BM25Index(documents)
         self._encoder = encoder
         self._top_k = settings.retrieval_top_k
         self._budget = settings.router_skill_token_budget
         self._passages = _unit_vectors(
-            encoder, ["passage: " + item.search_text() for item in catalog]
+            encoder, ["passage: " + text for text in documents.values()]
         )
 
     @classmethod
@@ -111,7 +150,12 @@ class SemanticIndex:
             packaged_manifests(), LocalE5(settings.embedding_cache_dir), settings
         )
 
-    def search(self, query: str) -> RoutingContext:
+    def search(
+        self, query: str, *, mode: RetrievalMode | None = None
+    ) -> RoutingContext:
+        selected = self._mode if mode is None else mode
+        if selected not in ("semantic", "hybrid"):
+            raise ValueError("Expected semantic or hybrid retrieval")
         text = query.strip()
         if not text:
             raise ValueError("Empty retrieval query")
@@ -125,9 +169,20 @@ class SemanticIndex:
             zip(self._entries, scores, strict=True),
             key=lambda pair: (-pair[1], pair[0].id),
         )
-        context = RoutingContext(query, ())
-        for entry, _ in ranked:
-            proposal = RoutingContext(query, (*context.candidates, entry))
+        semantic = [entry.id for entry, _ in ranked]
+        lexical = self._lexical.rank(" ".join(parts)) if selected == "hybrid" else []
+        order = reciprocal_rank_fusion(semantic, lexical) if lexical else semantic
+        semantic_ranks = {key: i for i, key in enumerate(semantic, 1)}
+        lexical_ranks = {key: i for i, key in enumerate(lexical, 1)}
+        context = RoutingContext(query, (), selected)
+        for i, key in enumerate(order, 1):
+            rank = CandidateRank(key, i, semantic_ranks[key], lexical_ranks.get(key))
+            proposal = RoutingContext(
+                query,
+                (*context.candidates, self._by_id[key]),
+                selected,
+                (*context.ranks, rank),
+            )
             if proposal.metadata_tokens_estimate <= self._budget:
                 context = proposal
                 if len(context.candidates) == self._top_k:
