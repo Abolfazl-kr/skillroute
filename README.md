@@ -24,13 +24,36 @@ Call `build_registry(handlers)` from `skillroute.registry` with trusted async
 handlers keyed by `summarizer`, `translator`, `calculator` and `general_chat`.
 The registry validates packaged JSON metadata and binds input contracts in
 Python. Each handler receives validated arguments and optional execution
-instructions. Concrete handlers and graph construction are pending.
+instructions. The calculator handler is available. The other handlers and graph are pending.
 
 Use `skill.manifest.search_text()` for bilingual retrieval and
 `skill.manifest.routing` for compact routing metadata. Iterate
 `registry.items()` to construct execution nodes. Calling `skill.execute(args)`
 validates the resolved input before loading the selected prompt. The
-calculator receives no model prompt. Its handler must use an arithmetic tool.
+calculator uses a local arithmetic tool for all numeric answers.
+
+### Calculator
+
+Bind `Calculator(client)` from `skillroute.calculator` to the registry's
+`calculator` key. Direct expressions and explicit percentages such as
+`۱۵ درصد از ۲۴۰` or `15% of 240` run locally. For supported word problems,
+the shared client extracts an unevaluated expression. The handler checks
+numeric operands against the request and returns the tool's string unchanged.
+An invalid expression or division by zero raises `CalculationError`.
+
+The parser accepts decimal literals, parentheses, unary signs, `+ - * /`
+and right-associative integer powers (`^` or `**`). It recognizes Persian
+and Arabic digits, decimal and grouped thousands separators, `×` and `÷`.
+Bare percentages and modulo are unsupported. Decimal arithmetic uses 50
+significant digits. Limits are 512 input characters, 32 digits per literal,
+16 nested parentheses, 64 operators, absolute exponent up to 32, and nonzero
+magnitudes from 10⁻³⁰ to 10³⁰ inclusive.
+
+To verify the tool offline, run the following command.
+
+```sh
+uv run --offline --locked python -c "from skillroute.arithmetic import calculate; print(calculate('۱۵ درصد از ۲۴۰'))"
+```
 
 ## Local model access
 
