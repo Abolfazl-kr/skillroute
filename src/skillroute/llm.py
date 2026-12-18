@@ -57,7 +57,12 @@ class LLMClient(Protocol):
     async def text(self, prompt: str, *, system: str | None = None) -> Result[str]: ...
 
     async def structured[T: BaseModel](
-        self, prompt: str, schema: type[T]
+        self,
+        prompt: str,
+        schema: type[T],
+        *,
+        system: str | None = None,
+        validation_context: object = None,
     ) -> Result[T]: ...
 
 

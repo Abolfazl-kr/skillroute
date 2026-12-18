@@ -24,7 +24,7 @@ Call `build_registry(handlers)` from `skillroute.registry` with trusted async
 handlers keyed by `summarizer`, `translator`, `calculator` and `general_chat`.
 The registry validates packaged JSON metadata and binds input contracts in
 Python. Each handler receives validated arguments and optional execution
-instructions. All four handlers are available. Graph construction is pending.
+instructions. All four handlers are available. The graph currently stops after routing.
 
 Use `skill.manifest.search_text()` for bilingual retrieval and
 `skill.manifest.routing` for compact routing metadata. Iterate
@@ -202,6 +202,53 @@ Relative retrieval quality remains unmeasured.
   assembled prompt have separate estimates. Provider wrappers and the fixed
   response schema are outside these estimates. Actual chat token counts may
   differ. The direct baseline is deliberately unbounded.
+
+## LangGraph routing node
+
+Build the graph once with an injected client and retrieval index. Each invocation
+runs `START → router → END`. The router retrieves bounded candidates internally,
+sends compact metadata in the system instruction and passes the original query
+unchanged as the user message. The evaluation baseline remains separate.
+
+The discriminated response has one of three statuses.
+
+- `ready` carries one or two steps with unique IDs. Each step has a candidate
+  skill, typed arguments and either a verbatim literal or a reference to an
+  earlier result. Python derives `single`, `parallel` or `sequential`.
+- `clarification` asks for missing details or a narrower request, including
+  mixed unsupported actions. It contains no executable steps.
+- `unsupported` explains an unavailable action and contains no executable steps.
+
+The shared client's retry limit covers malformed JSON, invalid dependencies,
+unregistered or unretrieved skills, invalid arguments and invented excerpts.
+Exhaustion raises `GenerationError` with sanitized attempt metadata. Retrieval
+and configuration errors also propagate as technical failures. No tools or
+skill handlers run. Only use the safe `trace` field for diagnostics. The
+request-local state itself contains user text and validated source data.
+
+### Optional local routing probe
+
+Prepare the local encoder above and confirm the installed tag with `make smoke`.
+The following synthetic Persian example explicitly contacts the local model.
+It should produce a single translation step. An unexpected prediction is
+useful for diagnosis and is not an accuracy measurement.
+
+```sh
+uv run --offline --locked python - <<'PYTHON'
+import asyncio
+
+from skillroute.factory import create_llm_client
+from skillroute.retrieval import SemanticIndex
+from skillroute.routing import build_routing_graph
+from skillroute.settings import Settings
+
+settings = Settings()
+graph = build_routing_graph(create_llm_client(settings), SemanticIndex.local(settings))
+query = "این جمله را به انگلیسی ترجمه کن: «باران روی سقف سفالی می‌بارد.»"
+state = asyncio.run(graph.ainvoke({"query": query}))
+print(state["trace"])
+PYTHON
+```
 
 ## Local model access
 

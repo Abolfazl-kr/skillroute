@@ -1,6 +1,6 @@
 """Validated skill arguments after resolving the step's input source."""
 
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -9,6 +9,7 @@ NonBlank = Annotated[str, StringConstraints(strict=True, pattern=r"\S")]
 
 
 class SkillInput(BaseModel):
+    source_field: ClassVar[str] = "text"
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
@@ -22,8 +23,10 @@ class TranslatorInput(SkillInput):
 
 
 class CalculatorInput(SkillInput):
+    source_field = "expression"
     expression: NonBlank
 
 
 class GeneralChatInput(SkillInput):
+    source_field = "message"
     message: NonBlank

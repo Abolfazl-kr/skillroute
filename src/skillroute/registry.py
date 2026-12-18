@@ -116,6 +116,13 @@ _CATALOG: dict[str, tuple[type[SkillInput], str | None]] = {
 }
 
 
+def input_contract(skill_id: str) -> type[SkillInput]:
+    """Look up a trusted schema without loading prompts or binding handlers."""
+    if skill_id not in _CATALOG:
+        raise ValueError("Unregistered skill")
+    return _CATALOG[skill_id][0]
+
+
 def packaged_manifests() -> tuple[Manifest, ...]:
     """Read the catalog without binding any request or loading prompt content."""
     root = files("skillroute").joinpath("catalog")

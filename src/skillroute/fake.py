@@ -31,8 +31,19 @@ class ScriptedLLMClient:
     async def text(self, prompt: str, *, system: str | None = None) -> Result[str]:
         return await generate(self._next, str, self._max_retries)
 
-    async def structured[T: BaseModel](self, prompt: str, schema: type[T]) -> Result[T]:
-        return await generate(self._next, schema.model_validate_json, self._max_retries)
+    async def structured[T: BaseModel](
+        self,
+        prompt: str,
+        schema: type[T],
+        *,
+        system: str | None = None,
+        validation_context: object = None,
+    ) -> Result[T]:
+        return await generate(
+            self._next,
+            lambda raw: schema.model_validate_json(raw, context=validation_context),
+            self._max_retries,
+        )
 
     async def _next(self, number: int) -> tuple[Attempt, str | None]:
         if not self._replies:

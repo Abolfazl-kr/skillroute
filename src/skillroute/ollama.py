@@ -154,16 +154,12 @@ class OllamaClient:
             "messages": messages,
             "options": {"temperature": 0, "seed": 0},
         }
-        if system is not None:
-            messages.append({"role": "system", "content": system})
         if schema is not None:
             body["format"] = schema
-            messages.append(
-                {
-                    "role": "system",
-                    "content": "Return only JSON matching the supplied schema.",
-                }
-            )
+            prefix = f"{system}\n" if system else ""
+            system = prefix + "Return only JSON matching the supplied schema."
+        if system is not None:
+            messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
         return await generate(
             partial(self._send, body), parse, self._max_retries, backoff=0.1
@@ -172,9 +168,21 @@ class OllamaClient:
     async def text(self, prompt: str, *, system: str | None = None) -> Result[str]:
         return await self._chat(prompt, str, system=system)
 
-    async def structured[T: BaseModel](self, prompt: str, schema: type[T]) -> Result[T]:
+    async def structured[T: BaseModel](
+        self,
+        prompt: str,
+        schema: type[T],
+        *,
+        system: str | None = None,
+        validation_context: object = None,
+    ) -> Result[T]:
         try:
             format_schema = schema.model_json_schema()
         except PydanticInvalidForJsonSchema:
             raise OllamaError("Unsupported output schema") from None
-        return await self._chat(prompt, schema.model_validate_json, format_schema)
+        return await self._chat(
+            prompt,
+            lambda raw: schema.model_validate_json(raw, context=validation_context),
+            format_schema,
+            system=system,
+        )
