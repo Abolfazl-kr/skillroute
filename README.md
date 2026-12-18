@@ -24,7 +24,7 @@ Call `build_registry(handlers)` from `skillroute.registry` with trusted async
 handlers keyed by `summarizer`, `translator`, `calculator` and `general_chat`.
 The registry validates packaged JSON metadata and binds input contracts in
 Python. Each handler receives validated arguments and optional execution
-instructions. All four handlers are available. The graph currently stops after routing.
+instructions. The execution graph uses all four registered skills.
 
 Use `skill.manifest.search_text()` for bilingual retrieval and
 `skill.manifest.routing` for compact routing metadata. Iterate
@@ -205,7 +205,7 @@ Relative retrieval quality remains unmeasured.
 
 ## LangGraph routing node
 
-Build the graph once with an injected client and retrieval index. Each invocation
+Build the routing-only graph with `build_routing_graph(client, retriever)`. Each invocation
 runs `START → router → END`. The router retrieves bounded candidates internally,
 sends compact metadata in the system instruction and passes the original query
 unchanged as the user message. The evaluation baseline remains separate.
@@ -225,6 +225,25 @@ Exhaustion raises `GenerationError` with sanitized attempt metadata. Retrieval
 and configuration errors also propagate as technical failures. No tools or
 skill handlers run. Only use the safe `trace` field for diagnostics. The
 request-local state itself contains user text and validated source data.
+
+### Execution graph
+
+Build `skillroute.graph.build_graph(client, retriever)` once and call
+`state = await graph.ainvoke({"query": query})` for each request. The graph
+starts with the same router and keeps no checkpoints. Read `state["status"]`
+and `state["output"]` for presentation. Each invocation has fresh `outcomes`
+keyed by step ID.
+
+Conditional edges select a registered skill or fallback. Clarifications and
+unsupported requests return the router's message. Independent pairs currently
+return `rejected` before either handler runs. A dependent step receives the
+exact first result. Aggregation returns the final value by default and labels
+both results in order when the router sets `return_both` on explicit request.
+A failed step stops the chain. The output shows any successful result and
+identifies failed and skipped steps. Aggregation makes no model calls.
+
+Run the offline execution tests with
+`uv run --offline --locked pytest tests/integration/test_graph.py -v`.
 
 ### Optional local routing probe
 

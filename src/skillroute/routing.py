@@ -23,6 +23,7 @@ Count operations including repeated skills. Language, length and format are modi
 Ready: one or two steps in request order with unique short IDs. For literal sources
 copy exact relevant content without surrounding quotes, preserving whitespace,
 digits and punctuation. Use kind step only when consuming an earlier step's result.
+Set return_both true only when the user explicitly requests both results.
 For independent steps use separate literals. Use arguments {} except translation,
 which requires target_language explicitly requested by the user. Never guess.
 Clarification: missing content, missing target, unclear dependency, more than two
@@ -36,6 +37,10 @@ Examples: «ترجمه کن: باد وزید» needs clarification about the tar
 "Subtract 3 from 9 and explain fog" uses two literal sources.
 Candidate IDs and descriptions:
 """
+
+
+class AsyncNode[T](Protocol):
+    async def __call__(self, state: T) -> dict[str, object]: ...
 
 
 class Retriever(Protocol):
@@ -53,9 +58,7 @@ class RoutingState(RoutingInput):
     trace: NotRequired[dict[str, object]]
 
 
-def build_routing_graph(
-    client: LLMClient, retriever: Retriever
-) -> CompiledStateGraph[RoutingState, None, RoutingInput, RoutingState]:
+def routing_node(client: LLMClient, retriever: Retriever) -> AsyncNode[RoutingState]:
     async def route(state: RoutingState) -> dict[str, object]:
         query = state["query"]
         if not query.strip():
@@ -91,8 +94,14 @@ def build_routing_graph(
             },
         }
 
+    return route
+
+
+def build_routing_graph(
+    client: LLMClient, retriever: Retriever
+) -> CompiledStateGraph[RoutingState, None, RoutingInput, RoutingState]:
     graph = StateGraph(RoutingState, input_schema=RoutingInput)
-    graph.add_node("router", route)
+    graph.add_node("router", routing_node(client, retriever))
     graph.add_edge(START, "router")
     graph.add_edge("router", END)
     return graph.compile()

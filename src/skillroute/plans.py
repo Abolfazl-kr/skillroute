@@ -67,6 +67,7 @@ class Step(StrictModel):
 
 class Ready(StrictModel):
     status: Literal["ready"]
+    return_both: bool = False
     steps: tuple[Step, ...] = Field(min_length=1, max_length=2)
 
     @model_validator(mode="after")
