@@ -167,6 +167,9 @@ The [initial summary template](docs/prompts/summarizer.v1.txt) and
 cases. The [current template](src/skillroute/catalog/summarizer.txt) clarifies
 language selection, uncertainty and embedded commands. Compare both on the
 same example and model digest before drawing quality conclusions.
+The [recorded comparison](evaluation/local/README.md#one-summary-example)
+includes both actual Persian outputs. Both retained the dates, counts and
+negation. The revision was one word longer.
 
 #### Optional local Qwen examples
 
@@ -254,6 +257,16 @@ same report and cannot overwrite a previous run. Fixture metrics test the
 scorer only. Local live results remain ineligible for submission pending
 REQ-06 verification. See the [scoring rules](evaluation/README.md#metrics)
 for denominators and failure handling.
+
+### Local development results
+
+On 2026-12-18, the [frozen semantic routing run](evaluation/local/README.md#routing-only)
+scored 12/15 overall, 7/8 in Persian and 1/4 on two-intent cases. Separate
+[full-agent probes](evaluation/local/README.md#full-agent) completed 0/3
+requests with thinking disabled. The default-settings follow-up executed
+3/3, with 2/3 passing answer review. The chain repeated a translation.
+The [local report](evaluation/local/README.md) records the settings, digest,
+startup observations, failures, usage and exact repeat commands.
 
 ## Routing comparison and retrieval
 
@@ -492,6 +505,7 @@ using [.env.example](.env.example). Ollama needs no API key.
 | `LLM_BASE_URL` | `http://127.0.0.1:11434` | Local server root, without `/api`. Compose sets its own URL. |
 | `LLM_TIMEOUT_SECONDS` | 120 | Positive finite timeout per request. |
 | `LLM_MAX_RETRIES` | 2 | Additional chat attempts, from 0 to 3. |
+| `OLLAMA_THINK` | unset | Optional boolean for local experiments on supported models. Omit to use the server default. |
 
 Inject the factory's async client for both text and Pydantic output. The
 adapter uses non-streaming `POST /api/chat` and validates structured replies
@@ -542,10 +556,10 @@ both checks passed. For a missing tag, check `LLM_MODEL` against the local
 inventory. For connection failures, check the server and `LLM_BASE_URL`.
 The client never pulls a model.
 
-The default tag is a development setting. Availability, model eligibility
-under the 35B total parameter limit and acceptance of local inference under
-REQ-06 remain unverified. Cloud support is optional future work. Retrieval
-embeddings will use a separate encoder.
+The tested `qwen4:latest` digest is for local development. Ollama reported
+[56,376,690,560 total parameters](evaluation/local/summary-serial.json),
+exceeding the 35B limit. Free-tier acceptance remains unresolved. REQ-06
+is unmet. Cloud support is optional future work. Retrieval uses a separate encoder.
 
 ## Testing
 

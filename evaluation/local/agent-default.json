@@ -1,0 +1,618 @@
+{
+  "run_type": "live_local_development",
+  "submission_eligible": false,
+  "started_utc": "2026-12-18T17:11:55.323094+00:00",
+  "provider": "ollama",
+  "ollama_version": "0.40.23",
+  "model": "qwen4:latest",
+  "digest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+  "parameters": 56376690560,
+  "details": {
+    "format": "gguf",
+    "family": "qwen4exp",
+    "parameter_size": "56.4B",
+    "quantization_level": "Q4_K_M"
+  },
+  "resident_before_run": true,
+  "context_length": 262144,
+  "options": {
+    "temperature": 0,
+    "seed": 0
+  },
+  "think": null,
+  "timeout_seconds": 120.0,
+  "max_retries": 2,
+  "strategy": "semantic",
+  "top_k": 3,
+  "metadata_budget": 600,
+  "results": [
+    {
+      "id": "arithmetic",
+      "status": "success",
+      "output": "36",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": "single",
+        "steps": [
+          {
+            "id": "s1",
+            "skill": "calculator",
+            "depends_on": null
+          }
+        ],
+        "retrieval": {
+          "mode": "semantic",
+          "candidates": [
+            {
+              "skill_id": "calculator",
+              "rank": 1,
+              "semantic_rank": 1,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "summarizer",
+              "rank": 2,
+              "semantic_rank": 2,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "translator",
+              "rank": 3,
+              "semantic_rank": 3,
+              "lexical_rank": null
+            }
+          ],
+          "metadata_bytes": 518,
+          "metadata_tokens_estimate": 259
+        },
+        "elapsed_ms": 9710.693719331175,
+        "model_calls": 1,
+        "attempts": 1,
+        "math_calls": 1,
+        "rows": [
+          {
+            "node": "router",
+            "step_id": "@router",
+            "status": "success",
+            "duration_ms": 9667.685871012509,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 475,
+            "output_tokens": 354,
+            "total_tokens": 829,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "retrieval",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 10.862422175705433,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "router",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 9685.936025343835,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "math",
+            "step_id": "s1",
+            "status": "success",
+            "duration_ms": 0.23416336625814438,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "calculator",
+            "step_id": "s1",
+            "status": "success",
+            "duration_ms": 9.444634,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "join",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.06300490349531174,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "aggregate",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.09292876347899437,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 475,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 354,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 829,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    },
+    {
+      "id": "chain",
+      "status": "success",
+      "output": "Task 1 (summarizer): **English summary:** The library closed on Friday for repairs, reopened on Monday, and no books were damaged.\n\n**ترجمه فارسی:** کتابخانه روز جمعه برای تعمیرات بسته شد، روز دوشنبه دوباره بازگشایی شد و هیچ کتابی آسیب ندید.\nTask 2 (translator): **خلاصه انگلیسی:** کتابخانه روز جمعه برای تعمیرات بسته شد، روز دوشنبه دوباره بازگشایی شد و هیچ کتابی آسیب ندید.\n\n**ترجمه فارسی:** کتابخانه روز جمعه برای تعمیرات بسته شد، روز دوشنبه دوباره بازگشایی شد و هیچ کتابی آسیب ندید.",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": "sequential",
+        "steps": [
+          {
+            "id": "s1",
+            "skill": "summarizer",
+            "depends_on": null
+          },
+          {
+            "id": "s2",
+            "skill": "translator",
+            "depends_on": "s1"
+          }
+        ],
+        "retrieval": {
+          "mode": "semantic",
+          "candidates": [
+            {
+              "skill_id": "summarizer",
+              "rank": 1,
+              "semantic_rank": 1,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "translator",
+              "rank": 2,
+              "semantic_rank": 2,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "general_chat",
+              "rank": 3,
+              "semantic_rank": 3,
+              "lexical_rank": null
+            }
+          ],
+          "metadata_bytes": 566,
+          "metadata_tokens_estimate": 283
+        },
+        "elapsed_ms": 21899.9005057849,
+        "model_calls": 3,
+        "attempts": 3,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "router",
+            "step_id": "@router",
+            "status": "success",
+            "duration_ms": 10799.734065774828,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 505,
+            "output_tokens": 508,
+            "total_tokens": 1013,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "summarizer",
+            "step_id": "s1",
+            "status": "success",
+            "duration_ms": 4289.509737864137,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 259,
+            "output_tokens": 179,
+            "total_tokens": 438,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "translator",
+            "step_id": "s2",
+            "status": "success",
+            "duration_ms": 6714.505843818188,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 299,
+            "output_tokens": 313,
+            "total_tokens": 612,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "retrieval",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 72.44872581213713,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "router",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 10882.477456703782,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "summarizer",
+            "step_id": "s1",
+            "status": "success",
+            "duration_ms": 4290.593166,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "join",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.04182010889053345,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "translator",
+            "step_id": "s2",
+            "status": "success",
+            "duration_ms": 6716.202432,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "join",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.020982231944799423,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "aggregate",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.04949606955051422,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 1063,
+            "known_attempts": 3,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 1000,
+            "known_attempts": 3,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 2063,
+            "known_attempts": 3,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    },
+    {
+      "id": "parallel",
+      "status": "success",
+      "output": "Task 1 (calculator): 108\nTask 2 (translator): پنجره باز است.",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": "parallel",
+        "steps": [
+          {
+            "id": "calc",
+            "skill": "calculator",
+            "depends_on": null
+          },
+          {
+            "id": "translate",
+            "skill": "translator",
+            "depends_on": null
+          }
+        ],
+        "retrieval": {
+          "mode": "semantic",
+          "candidates": [
+            {
+              "skill_id": "translator",
+              "rank": 1,
+              "semantic_rank": 1,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "summarizer",
+              "rank": 2,
+              "semantic_rank": 2,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "calculator",
+              "rank": 3,
+              "semantic_rank": 3,
+              "lexical_rank": null
+            }
+          ],
+          "metadata_bytes": 518,
+          "metadata_tokens_estimate": 259
+        },
+        "elapsed_ms": 11743.596064392477,
+        "model_calls": 2,
+        "attempts": 2,
+        "math_calls": 1,
+        "rows": [
+          {
+            "node": "router",
+            "step_id": "@router",
+            "status": "success",
+            "duration_ms": 10251.70168094337,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 478,
+            "output_tokens": 521,
+            "total_tokens": 999,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "translator",
+            "step_id": "translate",
+            "status": "success",
+            "duration_ms": 1435.1710621267557,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 223,
+            "output_tokens": 39,
+            "total_tokens": 262,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "retrieval",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 41.44679196178913,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "router",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 10297.97404911369,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "math",
+            "step_id": "calc",
+            "status": "success",
+            "duration_ms": 0.0849221833050251,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "calculator",
+            "step_id": "calc",
+            "status": "success",
+            "duration_ms": 1.249487,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "translator",
+            "step_id": "translate",
+            "status": "success",
+            "duration_ms": 1436.309551,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "join",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.020790845155715942,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "aggregate",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.04154210910201073,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 701,
+            "known_attempts": 2,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 560,
+            "known_attempts": 2,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 1261,
+            "known_attempts": 2,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    }
+  ]
+}

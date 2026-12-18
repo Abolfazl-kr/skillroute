@@ -169,6 +169,7 @@ async def evaluate(
         "split": split,
         "dataset_sha256": FROZEN,
         "settings": {
+            "think": client.think if isinstance(client, OllamaClient) else None,
             "options": client.inference_options
             if isinstance(client, OllamaClient)
             else None,

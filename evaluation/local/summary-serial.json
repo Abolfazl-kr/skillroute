@@ -1,0 +1,153 @@
+{
+  "run_type": "live_local_development",
+  "submission_eligible": false,
+  "started_utc": "2026-12-18T17:10:05.254412+00:00",
+  "provider": "ollama",
+  "ollama_version": "0.40.23",
+  "model": "qwen4:latest",
+  "digest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+  "parameters": 56376690560,
+  "details": {
+    "format": "gguf",
+    "family": "qwen4exp",
+    "parameter_size": "56.4B",
+    "quantization_level": "Q4_K_M"
+  },
+  "resident_before_run": true,
+  "context_length": 262144,
+  "options": {
+    "temperature": 0,
+    "seed": 0
+  },
+  "think": false,
+  "timeout_seconds": 300.0,
+  "max_retries": 0,
+  "results": [
+    {
+      "id": "initial",
+      "status": "success",
+      "output": "نازنین راد در ۱۲ آبان ۱۴۰۳، ۲۷ نسخهٔ خطی را از صبح تا ظهر در تالار اصلی بررسی کرد و هیچ‌کدام آسیب ندیده بودند.",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": null,
+        "steps": [],
+        "retrieval": {},
+        "elapsed_ms": 1585.7705431990325,
+        "model_calls": 1,
+        "attempts": 1,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "summarizer",
+            "step_id": "initial",
+            "status": "success",
+            "duration_ms": 1585.4067411273718,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 241,
+            "output_tokens": 57,
+            "total_tokens": 298,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 241,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 57,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 298,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    },
+    {
+      "id": "revised",
+      "status": "success",
+      "output": "نازنین راد در ۱۲ آبان ۱۴۰۳، ۲۷ نسخهٔ خطی را از صبح تا ظهر در تالار اصلی بررسی کرد و هیچ نسخه‌ای آسیب ندیده بود.",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": null,
+        "steps": [],
+        "retrieval": {},
+        "elapsed_ms": 989.8881642147899,
+        "model_calls": 1,
+        "attempts": 1,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "summarizer",
+            "step_id": "revised",
+            "status": "success",
+            "duration_ms": 989.0933530405164,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 311,
+            "output_tokens": 57,
+            "total_tokens": 368,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 311,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 57,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 368,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    }
+  ]
+}

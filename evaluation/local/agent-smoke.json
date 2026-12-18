@@ -1,0 +1,395 @@
+{
+  "run_type": "live_local_development",
+  "submission_eligible": false,
+  "started_utc": "2026-12-18T17:11:19.978726+00:00",
+  "provider": "ollama",
+  "ollama_version": "0.40.23",
+  "model": "qwen4:latest",
+  "digest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+  "parameters": 56376690560,
+  "details": {
+    "format": "gguf",
+    "family": "qwen4exp",
+    "parameter_size": "56.4B",
+    "quantization_level": "Q4_K_M"
+  },
+  "resident_before_run": true,
+  "context_length": 262144,
+  "options": {
+    "temperature": 0,
+    "seed": 0
+  },
+  "think": false,
+  "timeout_seconds": 300.0,
+  "max_retries": 0,
+  "strategy": "semantic",
+  "top_k": 3,
+  "metadata_budget": 600,
+  "results": [
+    {
+      "id": "arithmetic",
+      "status": "invalid_output",
+      "output": null,
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": null,
+        "steps": [],
+        "retrieval": {
+          "mode": "semantic",
+          "candidates": [
+            {
+              "skill_id": "calculator",
+              "rank": 1,
+              "semantic_rank": 1,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "summarizer",
+              "rank": 2,
+              "semantic_rank": 2,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "translator",
+              "rank": 3,
+              "semantic_rank": 3,
+              "lexical_rank": null
+            }
+          ],
+          "metadata_bytes": 518,
+          "metadata_tokens_estimate": 259
+        },
+        "elapsed_ms": 3770.220768172294,
+        "model_calls": 1,
+        "attempts": 1,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "router",
+            "step_id": "@router",
+            "status": "invalid_output",
+            "duration_ms": 3746.158715803176,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 476,
+            "output_tokens": 39,
+            "total_tokens": 515,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "retrieval",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 11.074881069362164,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "router",
+            "step_id": null,
+            "status": "failed",
+            "duration_ms": 3762.9133560694754,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 476,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 39,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 515,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    },
+    {
+      "id": "chain",
+      "status": "clarification",
+      "output": "Please specify the target language for the translation. You mentioned Persian, but I need an explicit target language to proceed with the translation step.",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": null,
+        "steps": [],
+        "retrieval": {
+          "mode": "semantic",
+          "candidates": [
+            {
+              "skill_id": "summarizer",
+              "rank": 1,
+              "semantic_rank": 1,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "translator",
+              "rank": 2,
+              "semantic_rank": 2,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "general_chat",
+              "rank": 3,
+              "semantic_rank": 3,
+              "lexical_rank": null
+            }
+          ],
+          "metadata_bytes": 566,
+          "metadata_tokens_estimate": 283
+        },
+        "elapsed_ms": 2270.48606146127,
+        "model_calls": 1,
+        "attempts": 1,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "router",
+            "step_id": "@router",
+            "status": "success",
+            "duration_ms": 2149.0423581562936,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 506,
+            "output_tokens": 39,
+            "total_tokens": 545,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "retrieval",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 107.73221403360367,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "router",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 2261.1607001163065,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "fallback",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.024755019694566727,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 506,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 39,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 545,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    },
+    {
+      "id": "parallel",
+      "status": "clarification",
+      "output": "Please provide the target language for the translation step. You mentioned Persian — could you confirm that is the intended target language?",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": null,
+        "steps": [],
+        "retrieval": {
+          "mode": "semantic",
+          "candidates": [
+            {
+              "skill_id": "translator",
+              "rank": 1,
+              "semantic_rank": 1,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "summarizer",
+              "rank": 2,
+              "semantic_rank": 2,
+              "lexical_rank": null
+            },
+            {
+              "skill_id": "calculator",
+              "rank": 3,
+              "semantic_rank": 3,
+              "lexical_rank": null
+            }
+          ],
+          "metadata_bytes": 518,
+          "metadata_tokens_estimate": 259
+        },
+        "elapsed_ms": 1768.0686321109533,
+        "model_calls": 1,
+        "attempts": 1,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "router",
+            "step_id": "@router",
+            "status": "success",
+            "duration_ms": 1702.1952620707452,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 479,
+            "output_tokens": 37,
+            "total_tokens": 516,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "retrieval",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 52.490408066660166,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "router",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 1763.4639027528465,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "fallback",
+            "step_id": null,
+            "status": "success",
+            "duration_ms": 0.02313312143087387,
+            "attempt": null,
+            "model": null,
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 479,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 37,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 516,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    }
+  ]
+}

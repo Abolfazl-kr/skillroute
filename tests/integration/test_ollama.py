@@ -376,3 +376,29 @@ def test_docker_desktop_host_is_explicit(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("LLM_BASE_URL", "http://host.docker.internal.example:11434")
     with pytest.raises(ValueError, match="loopback"):
         Settings()
+
+
+@pytest.mark.parametrize("think", [None, False, True])
+def test_local_thinking_option_is_explicit(
+    think: bool | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if think is not None:
+        monkeypatch.setenv("OLLAMA_THINK", str(think).lower())
+    requests = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        requests.append(body)
+        content = '{"value":1}' if "format" in body else "ok"
+        return httpx.Response(200, json={"message": {"content": content}})
+
+    client = local(respond)
+    asyncio.run(client.text("hello"))
+    asyncio.run(client.structured("one", Answer))
+    assert len(requests) == 2
+    for body in requests:
+        assert body["options"] == {"temperature": 0, "seed": 0}
+        if think is None:
+            assert "think" not in body
+        else:
+            assert body["think"] is think

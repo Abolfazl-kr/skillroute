@@ -53,6 +53,7 @@ class OllamaClient:
         timeout: float,
         max_retries: int,
         transport: httpx.AsyncBaseTransport | None = None,
+        think: bool | None = None,
     ) -> None:
         if base_url.host not in LOCAL_HOSTS or base_url.username or base_url.password:
             raise ValueError(
@@ -64,6 +65,7 @@ class OllamaClient:
             raise ValueError("LLM_MODEL must be a local model name")
         if not 0 <= max_retries <= 3:
             raise ValueError("Expected 0 to 3 retries")
+        self.think = think
         self.model = model
         self._url = str(base_url).rstrip("/")
         self._timeout = timeout
@@ -164,6 +166,8 @@ class OllamaClient:
             "messages": messages,
             "options": self.inference_options,
         }
+        if self.think is not None:
+            body["think"] = self.think
         if schema is not None:
             body["format"] = schema
             prefix = f"{system}\n" if system else ""

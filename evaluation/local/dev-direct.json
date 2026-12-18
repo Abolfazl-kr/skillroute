@@ -1,0 +1,397 @@
+{
+  "run_type": "live_local_development",
+  "submission_eligible": false,
+  "evaluated_at_utc": "2026-12-18T17:10:20.102034+00:00",
+  "provider": "ollama",
+  "model": "qwen4:latest",
+  "digest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+  "strategy": "direct",
+  "split": "development",
+  "dataset_sha256": "6cd18051e814d46836b885057d080f014d9960fb04365317bca5c8c34674b0f5",
+  "settings": {
+    "think": false,
+    "options": {
+      "temperature": 0,
+      "seed": 0
+    },
+    "timeout_seconds": 300.0,
+    "max_retries": 0,
+    "top_k": null,
+    "metadata_budget": null,
+    "rates": {
+      "input_usd_per_million": null,
+      "output_usd_per_million": null,
+      "source": null
+    }
+  },
+  "metrics": {
+    "accuracy": {
+      "numerator": 5,
+      "denominator": 6,
+      "percent": 83.33
+    },
+    "mode_accuracy": {
+      "numerator": 5,
+      "denominator": 6,
+      "percent": 83.33
+    },
+    "persian_accuracy": {
+      "numerator": 1,
+      "denominator": 2,
+      "percent": 50.0
+    },
+    "multi_intent_accuracy": {
+      "numerator": 1,
+      "denominator": 2,
+      "percent": 50.0
+    },
+    "holdout_accuracy": {
+      "numerator": 0,
+      "denominator": 0,
+      "percent": null
+    },
+    "recall_at_3": {
+      "numerator": 0,
+      "denominator": 0,
+      "percent": null
+    }
+  },
+  "failed_requests": [],
+  "totals": {
+    "calls": 6,
+    "attempts": 6,
+    "elapsed_ms": 7960.367405321449,
+    "input_tokens": {
+      "value": 1859,
+      "known_attempts": 6,
+      "partial": false
+    },
+    "output_tokens": {
+      "value": 114,
+      "known_attempts": 6,
+      "partial": false
+    },
+    "total_tokens": {
+      "value": 1973,
+      "known_attempts": 6,
+      "partial": false
+    },
+    "reported_usd": {
+      "value": null,
+      "known_attempts": 0,
+      "partial": true
+    },
+    "estimated_usd": {
+      "value": null,
+      "known_attempts": 0,
+      "partial": true
+    }
+  },
+  "cases": [
+    {
+      "id": "SR-01",
+      "split": "development",
+      "language": "en",
+      "prediction": {
+        "status": "ready",
+        "skills": [
+          "summarizer"
+        ],
+        "dependent": false
+      },
+      "mode": "single",
+      "correct": true,
+      "mode_correct": true,
+      "candidates": [
+        "summarizer",
+        "translator",
+        "calculator",
+        "general_chat"
+      ],
+      "recall_at_3": null,
+      "error": null,
+      "calls": 1,
+      "attempts": 1,
+      "elapsed_ms": 2741.3356457836926,
+      "input_tokens": {
+        "value": 315,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "output_tokens": {
+        "value": 20,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "total_tokens": {
+        "value": 335,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "reported_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      },
+      "estimated_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      }
+    },
+    {
+      "id": "SR-03",
+      "split": "development",
+      "language": "fa",
+      "prediction": {
+        "status": "ready",
+        "skills": [
+          "translator"
+        ],
+        "dependent": false
+      },
+      "mode": "single",
+      "correct": true,
+      "mode_correct": true,
+      "candidates": [
+        "summarizer",
+        "translator",
+        "calculator",
+        "general_chat"
+      ],
+      "recall_at_3": null,
+      "error": null,
+      "calls": 1,
+      "attempts": 1,
+      "elapsed_ms": 930.74297811836,
+      "input_tokens": {
+        "value": 309,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "output_tokens": {
+        "value": 14,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "total_tokens": {
+        "value": 323,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "reported_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      },
+      "estimated_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      }
+    },
+    {
+      "id": "SR-05",
+      "split": "development",
+      "language": "en",
+      "prediction": {
+        "status": "ready",
+        "skills": [
+          "calculator"
+        ],
+        "dependent": false
+      },
+      "mode": "single",
+      "correct": true,
+      "mode_correct": true,
+      "candidates": [
+        "summarizer",
+        "translator",
+        "calculator",
+        "general_chat"
+      ],
+      "recall_at_3": null,
+      "error": null,
+      "calls": 1,
+      "attempts": 1,
+      "elapsed_ms": 1074.3434601463377,
+      "input_tokens": {
+        "value": 297,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "output_tokens": {
+        "value": 26,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "total_tokens": {
+        "value": 323,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "reported_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      },
+      "estimated_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      }
+    },
+    {
+      "id": "SR-07",
+      "split": "development",
+      "language": "en",
+      "prediction": {
+        "status": "ready",
+        "skills": [
+          "general_chat"
+        ],
+        "dependent": false
+      },
+      "mode": "single",
+      "correct": true,
+      "mode_correct": true,
+      "candidates": [
+        "summarizer",
+        "translator",
+        "calculator",
+        "general_chat"
+      ],
+      "recall_at_3": null,
+      "error": null,
+      "calls": 1,
+      "attempts": 1,
+      "elapsed_ms": 1062.215392012149,
+      "input_tokens": {
+        "value": 296,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "output_tokens": {
+        "value": 19,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "total_tokens": {
+        "value": 315,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "reported_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      },
+      "estimated_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      }
+    },
+    {
+      "id": "SR-09",
+      "split": "development",
+      "language": "en",
+      "prediction": {
+        "status": "ready",
+        "skills": [
+          "summarizer",
+          "translator"
+        ],
+        "dependent": true
+      },
+      "mode": "sequential",
+      "correct": true,
+      "mode_correct": true,
+      "candidates": [
+        "summarizer",
+        "translator",
+        "calculator",
+        "general_chat"
+      ],
+      "recall_at_3": null,
+      "error": null,
+      "calls": 1,
+      "attempts": 1,
+      "elapsed_ms": 1115.8818029798567,
+      "input_tokens": {
+        "value": 323,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "output_tokens": {
+        "value": 18,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "total_tokens": {
+        "value": 341,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "reported_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      },
+      "estimated_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      }
+    },
+    {
+      "id": "SR-11",
+      "split": "development",
+      "language": "fa",
+      "prediction": {
+        "status": "clarification",
+        "skills": [],
+        "dependent": false
+      },
+      "mode": null,
+      "correct": false,
+      "mode_correct": false,
+      "candidates": [
+        "summarizer",
+        "translator",
+        "calculator",
+        "general_chat"
+      ],
+      "recall_at_3": null,
+      "error": null,
+      "calls": 1,
+      "attempts": 1,
+      "elapsed_ms": 1034.345688764006,
+      "input_tokens": {
+        "value": 319,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "output_tokens": {
+        "value": 17,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "total_tokens": {
+        "value": 336,
+        "known_attempts": 1,
+        "partial": false
+      },
+      "reported_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      },
+      "estimated_usd": {
+        "value": null,
+        "known_attempts": 0,
+        "partial": true
+      }
+    }
+  ]
+}

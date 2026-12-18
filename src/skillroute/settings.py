@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     )
 
     llm_provider: Literal["openrouter", "ollama"] = "ollama"
+    ollama_think: bool | None = None
     llm_model: str | None = "qwen4:latest"
     llm_base_url: HttpUrl = HttpUrl("http://127.0.0.1:11434")
     openrouter_api_key: SecretStr | None = Field(default=None, repr=False, exclude=True)

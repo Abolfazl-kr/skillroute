@@ -1,0 +1,178 @@
+{
+  "run_type": "live_local_development",
+  "submission_eligible": false,
+  "started_utc": "2026-12-18T17:02:44.632291+00:00",
+  "provider": "ollama",
+  "ollama_version": "0.40.23",
+  "model": "qwen4:latest",
+  "digest": "2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd",
+  "parameters": 56376690560,
+  "details": {
+    "format": "gguf",
+    "family": "qwen4exp",
+    "parameter_size": "56.4B",
+    "quantization_level": "Q4_K_M"
+  },
+  "resident_before_run": false,
+  "context_length": null,
+  "options": {
+    "temperature": 0,
+    "seed": 0
+  },
+  "timeout_seconds": 120.0,
+  "max_retries": 2,
+  "results": [
+    {
+      "id": "initial",
+      "status": "timeout",
+      "output": null,
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": null,
+        "steps": [],
+        "retrieval": {},
+        "elapsed_ms": 360531.26508789137,
+        "model_calls": 1,
+        "attempts": 3,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "summarizer",
+            "step_id": "initial",
+            "status": "timeout",
+            "duration_ms": 120104.4727419503,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "summarizer",
+            "step_id": "initial",
+            "status": "timeout",
+            "duration_ms": 120019.9138848111,
+            "attempt": 2,
+            "model": "qwen4:latest",
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          },
+          {
+            "node": "summarizer",
+            "step_id": "initial",
+            "status": "timeout",
+            "duration_ms": 120103.24184084311,
+            "attempt": 3,
+            "model": "qwen4:latest",
+            "input_tokens": null,
+            "output_tokens": null,
+            "total_tokens": null,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "output_tokens": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "total_tokens": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    },
+    {
+      "id": "revised",
+      "status": "success",
+      "output": "نازنین راد در ۱۲ آبان ۱۴۰۳ از صبح تا ظهر در تالار اصلی ۲۷ نسخهٔ خطی را بررسی کرد و هیچ‌یک از آن‌ها آسیب ندیده بود.",
+      "trace": {
+        "provider": "ollama",
+        "model": "qwen4:latest",
+        "mode": null,
+        "steps": [],
+        "retrieval": {},
+        "elapsed_ms": 60533.216634299606,
+        "model_calls": 1,
+        "attempts": 1,
+        "math_calls": 0,
+        "rows": [
+          {
+            "node": "summarizer",
+            "step_id": "revised",
+            "status": "success",
+            "duration_ms": 60532.66839263961,
+            "attempt": 1,
+            "model": "qwen4:latest",
+            "input_tokens": 310,
+            "output_tokens": 124,
+            "total_tokens": 434,
+            "reported_usd": null,
+            "estimated_usd": null
+          }
+        ],
+        "rates": {
+          "input_usd_per_million": null,
+          "output_usd_per_million": null,
+          "source": null
+        },
+        "totals": {
+          "input_tokens": {
+            "value": 310,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "output_tokens": {
+            "value": 124,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "total_tokens": {
+            "value": 434,
+            "known_attempts": 1,
+            "partial": false
+          },
+          "reported_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          },
+          "estimated_usd": {
+            "value": null,
+            "known_attempts": 0,
+            "partial": true
+          }
+        }
+      }
+    }
+  ]
+}

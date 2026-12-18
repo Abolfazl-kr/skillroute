@@ -28,6 +28,7 @@ def create_llm_client(
             timeout=settings.llm_timeout_seconds,
             max_retries=settings.llm_max_retries,
             transport=transport,
+            think=settings.ollama_think,
         )
     if settings.llm_provider != "openrouter" or openrouter is None:
         raise UnsupportedProviderError("Only local Ollama is implemented")
