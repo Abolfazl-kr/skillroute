@@ -108,6 +108,72 @@ To verify the tool offline, run the following command.
 uv run --offline --locked python -c "from skillroute.arithmetic import calculate; print(calculate('۱۵ درصد از ۲۴۰'))"
 ```
 
+## Routing comparison and semantic retrieval
+
+`direct_baseline(query, packaged_manifests())` includes **all** compact skill
+descriptions for evaluation only. `SemanticIndex.local(Settings())` builds an
+in-memory passage index once at application startup. Reuse it across requests.
+Both paths produce a routing context. In an async evaluation, call
+`await context.route(client)` for a structured prediction of status, ordered
+skill IDs and dependency. Score predictions separately. No handler runs.
+Neither path loads execution templates or sends examples or keywords to chat.
+
+### Prepare the local encoder
+
+The CPU encoder is [multilingual E5 small](https://huggingface.co/intfloat/multilingual-e5-small).
+It runs independently of Ollama and Qwen. The first download requires about
+135 MB for the [INT8 model](https://huggingface.co/Xenova/multilingual-e5-small/tree/main/onnx)
+and [tokenizer](https://huggingface.co/Xenova/multilingual-e5-small/tree/main)
+(118 MB and 17.1 MB respectively). Run these commands explicitly from the
+project root after syncing. The default cache is
+`~/.cache/skillroute/multilingual-e5-small`. Set `EMBEDDING_CACHE_DIR` to
+override it or copy the same two files there for offline use.
+
+```sh
+cache=$(uv run --offline --locked python -c 'from skillroute.settings import Settings; print(Settings().embedding_cache_dir.expanduser())')
+mkdir -p "$cache"
+base=https://huggingface.co/Xenova/multilingual-e5-small/resolve/main
+curl -fL "$base/tokenizer.json" -o "$cache/tokenizer.json"
+curl -fL "$base/onnx/model_int8.onnx" -o "$cache/model_int8.onnx"
+```
+
+Missing or unusable files raise `EncoderUnavailable`. There is no automatic
+download or direct-routing fallback. Offline tests inject a fake encoder and
+mock the ONNX session. To inspect candidates locally without calling chat, run
+
+```sh
+uv run --offline --locked python - <<'PYTHON'
+from skillroute.registry import packaged_manifests
+from skillroute.retrieval import SemanticIndex, direct_baseline
+from skillroute.settings import Settings
+
+index = SemanticIndex.local(Settings())
+query = "این عبارت را به انگلیسی ترجمه کن: آسمان صاف است."
+for context in (direct_baseline(query, packaged_manifests()), index.search(query)):
+    print([item.id for item in context.candidates], context.metadata_tokens_estimate)
+PYTHON
+```
+
+### Ranking and budget
+
+- The encoder receives `passage: ` plus bilingual descriptions, keywords and
+  examples, or `query: ` plus request text. It uses the packaged model's
+  tokenizer with a 512-token limit, attention-masked mean pooling and L2
+  normalization. For requests longer than 320 trimmed characters, encode
+  the first and last 160 characters separately. Subtract each window's mean
+  cosine similarity across the catalog and take the best score per skill.
+  Break ties by ascending ID. The full original query goes to the classifier.
+- `RETRIEVAL_TOP_K` defaults to 3, independent of the two-operation limit.
+  `ROUTER_SKILL_TOKEN_BUDGET` defaults to 600. Pack complete entries in rank
+  order, skipping entries that do not fit. If none fit, configuration fails.
+- The budget uses a **token estimate** from a UTF-8 byte tokenizer proxy,
+  rounding byte length divided by two upward. It counts the exact serialized
+  JSON array including punctuation, IDs and both descriptions. There is no
+  candidate-specific schema. The original query, fixed instructions and full
+  assembled prompt have separate estimates. Provider wrappers and the fixed
+  response schema are outside these estimates. Actual chat token counts may
+  differ. The direct baseline is deliberately unbounded.
+
 ## Local model access
 
 `Settings` reads environment variables and an optional local `.env` file.

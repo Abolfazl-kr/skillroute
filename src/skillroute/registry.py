@@ -116,16 +116,27 @@ _CATALOG: dict[str, tuple[type[SkillInput], str | None]] = {
 }
 
 
+def packaged_manifests() -> tuple[Manifest, ...]:
+    """Read the catalog without binding any request or loading prompt content."""
+    root = files("skillroute").joinpath("catalog")
+    manifests = []
+    for key in _CATALOG:
+        resource = root.joinpath(f"{key}.json")
+        manifest = Manifest.model_validate_json(resource.read_bytes())
+        if manifest.routing.id != key:
+            raise ValueError(f"Unexpected skill ID in {resource.name}")
+        manifests.append(manifest)
+    return tuple(manifests)
+
+
 def build_registry(handlers: Mapping[str, Handler]) -> SkillRegistry:
     if handlers.keys() != _CATALOG.keys():
         raise ValueError("Provide exactly one handler for each packaged skill")
     root = files("skillroute").joinpath("catalog")
     skills = []
-    for key, (schema, prompt) in _CATALOG.items():
-        resource = root.joinpath(f"{key}.json")
-        manifest = Manifest.model_validate_json(resource.read_bytes())
-        if manifest.routing.id != key:
-            raise ValueError(f"Unexpected skill ID in {resource.name}")
+    for manifest in packaged_manifests():
+        key = manifest.routing.id
+        schema, prompt = _CATALOG[key]
         skills.append(
             Skill(
                 manifest,

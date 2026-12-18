@@ -1,6 +1,7 @@
 """Environment configuration for model access."""
 
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, HttpUrl, SecretStr, field_validator
@@ -24,6 +25,10 @@ class Settings(BaseSettings):
     openrouter_api_key: SecretStr | None = Field(default=None, repr=False, exclude=True)
     llm_timeout_seconds: float = Field(default=120, gt=0, allow_inf_nan=False)
     llm_max_retries: int = Field(default=2, ge=0, le=3)
+
+    retrieval_top_k: int = Field(default=3, gt=0)
+    router_skill_token_budget: int = Field(default=600, gt=0)
+    embedding_cache_dir: Path = Path("~/.cache/skillroute/multilingual-e5-small")
 
     reference_input_usd_per_million: Decimal | None = Field(
         default=None, ge=0, allow_inf_nan=False
