@@ -72,13 +72,15 @@ The budget covers skill metadata only. Measure the original user prompt and fixe
 
 Support Python 3.12 with locked dependencies and a Docker Compose CLI service named `agent`. Use a multi-stage build based on `python:3.12-slim`, a non-root runtime user and the same CLI arguments and exit codes as the local installation.
 
-Supply credentials at runtime. Exclude secrets from the build context and image. Expose no ports. Allow an optional writable cache volume for downloaded embedding artifacts. Document the initial download. Never persist user prompts, conversation state or traces by default.
+Supply any future cloud credentials only at runtime. Exclude secrets from the build context and image. Expose no ports. Allow an optional writable cache volume for downloaded embedding artifacts. Document the initial download. Never persist user prompts, conversation state or traces by default.
 
 ### DEC-06 — Model access
 
-Use OpenRouter for the initial implementation. Select a specific free model after verifying availability, Persian behavior, structured output compatibility and documented total parameters, including inactive experts. Exclude unknown or excessive totals. Record the model ID, verification date and sources in the README. Do not silently switch to a paid or unverified model.
+Use Ollama on loopback for local development. The default tag is `qwen4:latest`. Check its exact availability and record its digest during an explicit live smoke check. Never download a model automatically, send cloud credentials to Ollama or switch providers on failure. Cloud inference is an optional future extension.
 
-Inject a shared asynchronous client for text generation and structured output. Keep provider code, credentials, timeouts and bounded retries outside the graph and skills. Configure them through environment variables. A fake client must support offline tests. Future Ollama or vLLM adapters should require no changes to skill logic. Local retrieval embeddings use a separate encoder.
+REQ-06 remains a delivery criterion. Acceptance of local inference as free-tier access and the eligibility of this model are unresolved. Verify free access, Persian behavior, structured output compatibility and at most 35 billion total parameters including inactive experts. Record the model identity, verification date and sources in the README before claiming eligibility. A tag or successful smoke check alone cannot establish compliance.
+
+Inject a shared asynchronous client for text generation and structured output. Keep adapters, timeouts and bounded retries outside the graph and skills. Configure the provider through environment variables. Support offline tests with a scripted client. Retrieval embeddings use a separate encoder.
 
 ### DEC-07 — Execution trace
 
@@ -157,4 +159,4 @@ These checks cover behavior and engineering constraints. They are separate from 
 
 ## Out of scope
 
-Authentication, a web API, a database, persistent conversation history, Temporal, production deployment, document or web search, additional executable skills, more than two steps per request and additional inference adapters are outside this prototype.
+Authentication, a web API, a database, persistent conversation history, Temporal, production deployment, document or web search, additional executable skills, more than two steps per request and inference adapters beyond local Ollama are outside this prototype.

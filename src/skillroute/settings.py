@@ -1,0 +1,43 @@
+"""Environment configuration for model access."""
+
+from typing import Literal
+
+from pydantic import Field, HttpUrl, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,
+        frozen=True,
+    )
+
+    llm_provider: Literal["openrouter", "ollama"] = "ollama"
+    llm_model: str | None = "qwen4:latest"
+    llm_base_url: HttpUrl = HttpUrl("http://127.0.0.1:11434")
+    openrouter_api_key: SecretStr | None = Field(default=None, repr=False, exclude=True)
+    llm_timeout_seconds: float = Field(default=120, gt=0, allow_inf_nan=False)
+    llm_max_retries: int = Field(default=2, ge=0, le=3)
+
+    @field_validator("llm_model")
+    @classmethod
+    def validate_model(cls, value: str | None) -> str | None:
+        if value is None or value == "":
+            return None
+        if any(char.isspace() for char in value):
+            raise ValueError("LLM_MODEL must be a model ID without whitespace")
+        return value
+
+    @field_validator("llm_base_url")
+    @classmethod
+    def validate_url(cls, value: HttpUrl) -> HttpUrl:
+        if value.scheme == "http" and value.host not in LOCAL_HOSTS:
+            raise ValueError("HTTP requires a loopback host")
+        if any((value.username, value.password, value.query, value.fragment)):
+            raise ValueError("Use an endpoint without credentials, query or fragment")
+        return value
