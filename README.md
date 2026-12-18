@@ -24,13 +24,66 @@ Call `build_registry(handlers)` from `skillroute.registry` with trusted async
 handlers keyed by `summarizer`, `translator`, `calculator` and `general_chat`.
 The registry validates packaged JSON metadata and binds input contracts in
 Python. Each handler receives validated arguments and optional execution
-instructions. The calculator handler is available. The other handlers and graph are pending.
+instructions. All four handlers are available. Graph construction is pending.
 
 Use `skill.manifest.search_text()` for bilingual retrieval and
 `skill.manifest.routing` for compact routing metadata. Iterate
 `registry.items()` to construct execution nodes. Calling `skill.execute(args)`
 validates the resolved input before loading the selected prompt. The
 calculator uses a local arithmetic tool for all numeric answers.
+
+### Text skills
+
+Use `request_registry(client, original_query)` once per request. Each text
+handler sends its selected template as a system instruction. The JSON user
+message holds the selected source or chat message and the query split around
+that content. Joining the parts with the selected content restores the exact
+query. A separate prior result leaves the query intact. Translation requires
+a nonblank target language before any model call.
+
+The [initial summary template](docs/prompts/summarizer.v1.txt) and
+[synthetic example](examples/summary.json) are separate from evaluation
+cases. The [current template](src/skillroute/catalog/summarizer.txt) clarifies
+language selection, uncertainty and embedded commands. Compare both on the
+same example and model digest before drawing quality conclusions.
+
+#### Optional local Qwen examples
+
+With Ollama running and the configured Qwen tag installed, run `make smoke`
+to confirm the model digest. Then run the following from the project root.
+These examples call the three handlers directly and require live inference.
+
+```sh
+uv run --offline --locked python - <<'PYTHON'
+import asyncio
+import json
+from pathlib import Path
+
+from skillroute.factory import create_llm_client
+from skillroute.settings import Settings
+from skillroute.text_skills import request_registry
+
+
+async def main():
+    client = create_llm_client(Settings())
+    case = json.loads(Path("examples/summary.json").read_text(encoding="utf-8"))
+    source = case["text"]
+    query = case["instruction"] + " «" + source + "»"
+    summary = request_registry(client, query)["summarizer"]
+    print(await summary.execute({"text": source}))
+
+    note = "Dear colleagues,\nPlease keep the gate open."
+    translation = request_registry(client, "Translate into Persian: " + note)["translator"]
+    print(await translation.execute({"text": note, "target_language": "fa"}))
+
+    question = "چرا در زمستان روزها کوتاه‌تر می‌شوند؟"
+    chat = request_registry(client, question)["general_chat"]
+    print(await chat.execute({"message": question}))
+
+
+asyncio.run(main())
+PYTHON
+```
 
 ### Calculator
 

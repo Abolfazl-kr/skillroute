@@ -28,7 +28,7 @@ class ScriptedLLMClient:
         self._replies = deque(replies)
         self._max_retries = max_retries
 
-    async def text(self, prompt: str) -> Result[str]:
+    async def text(self, prompt: str, *, system: str | None = None) -> Result[str]:
         return await generate(self._next, str, self._max_retries)
 
     async def structured[T: BaseModel](self, prompt: str, schema: type[T]) -> Result[T]:

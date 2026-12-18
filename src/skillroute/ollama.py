@@ -144,6 +144,8 @@ class OllamaClient:
         prompt: str,
         parse: Callable[[str], T],
         schema: dict[str, Any] | None = None,
+        *,
+        system: str | None = None,
     ) -> Result[T]:
         messages: list[dict[str, str]] = []
         body: dict[str, Any] = {
@@ -152,6 +154,8 @@ class OllamaClient:
             "messages": messages,
             "options": {"temperature": 0, "seed": 0},
         }
+        if system is not None:
+            messages.append({"role": "system", "content": system})
         if schema is not None:
             body["format"] = schema
             messages.append(
@@ -165,8 +169,8 @@ class OllamaClient:
             partial(self._send, body), parse, self._max_retries, backoff=0.1
         )
 
-    async def text(self, prompt: str) -> Result[str]:
-        return await self._chat(prompt, str)
+    async def text(self, prompt: str, *, system: str | None = None) -> Result[str]:
+        return await self._chat(prompt, str, system=system)
 
     async def structured[T: BaseModel](self, prompt: str, schema: type[T]) -> Result[T]:
         try:
