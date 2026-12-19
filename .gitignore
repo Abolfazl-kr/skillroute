@@ -48,3 +48,6 @@ trace*.jsonl
 /test-results/
 /benchmark-results/
 /local-observations.*/
+
+# Downloaded encoder tokenizer
+/tokenizer.json
