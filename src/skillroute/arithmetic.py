@@ -15,7 +15,7 @@ _SYMBOLS = str.maketrans(
     "01234567890123456789.,,%--**/+-*/",
 )
 NUMBER = r"(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)"
-_PERCENT = re.compile(
+PERCENT_OF = re.compile(
     rf"([+-]?{NUMBER})\s*(?:%|percent|درصد)\s*(?:of|از)\s*([+-]?{NUMBER})",
     re.IGNORECASE,
 )
@@ -26,15 +26,23 @@ _PRECEDENCE = {"+": 1, "-": 1, "*": 2, "/": 2, "^": 4, "**": 4}
 class CalculationError(ValueError):
     """Invalid or out-of-range arithmetic."""
 
+    def __init__(self, message: str, code: str = "unsupported_expression") -> None:
+        super().__init__(message)
+        self.code = code
 
-def normalize_math(source: str) -> str:
+
+def normalize_symbols(source: str) -> str:
     if len(source) > MAX_LENGTH:
-        raise CalculationError("Expression is too long")
+        raise CalculationError("Expression is too long", "safety_limit")
     text = source.translate(_SYMBOLS).strip()
     if re.search(r"\b0[xX]", text):
         raise CalculationError("Hexadecimal literals are unsupported")
-    text = re.sub(r"(?<=[0-9)])\s*[xX]\s*(?=[0-9(])", "*", text)
-    percent = _PERCENT.fullmatch(text)
+    return re.sub(r"(?<=[0-9)])\s*[xX]\s*(?=[0-9(])", "*", text)
+
+
+def normalize_math(source: str) -> str:
+    text = normalize_symbols(source)
+    percent = PERCENT_OF.fullmatch(text)
     if percent:
         rate, base = percent.groups()
         return f"({rate}/100)*{base}"
@@ -59,9 +67,11 @@ def _tokens(text: str) -> list[str]:
         elif token == ")":
             depth -= 1
         elif len(token.replace(",", "").replace(".", "")) > 32:
-            raise CalculationError("Too many digits")
+            raise CalculationError("Too many digits", "safety_limit")
         if not 0 <= depth <= MAX_DEPTH or operations > MAX_OPERATIONS:
-            raise CalculationError("Invalid nesting or operation limit exceeded")
+            raise CalculationError(
+                "Invalid nesting or operation limit exceeded", "safety_limit"
+            )
         tokens.append(token)
     if depth or not tokens:
         raise CalculationError("Incomplete expression")
@@ -70,7 +80,7 @@ def _tokens(text: str) -> list[str]:
 
 def _bounded(value: Decimal) -> Decimal:
     if value and not MIN_VALUE <= abs(value) <= MAX_VALUE:
-        raise CalculationError("Magnitude limit exceeded")
+        raise CalculationError("Magnitude limit exceeded", "safety_limit")
     return value
 
 
@@ -84,13 +94,15 @@ def _apply(left: Decimal, operator: str, right: Decimal) -> Decimal:
             return left * right
         case "/":
             if not right:
-                raise CalculationError("Division by zero")
+                raise CalculationError("Division by zero", "division_by_zero")
             return left / right
         case "^" | "**":
             if abs(right) > MAX_POWER or right != right.to_integral_value():
-                raise CalculationError("Expected a bounded integer exponent")
+                raise CalculationError(
+                    "Expected a bounded integer exponent", "safety_limit"
+                )
             if not left and right <= 0:
-                raise CalculationError("Undefined power of zero")
+                raise CalculationError("Undefined power of zero", "evaluation_failed")
             return left ** int(right)
         case _:
             raise CalculationError("Unknown operator")
@@ -139,7 +151,9 @@ def calculate(expression: str) -> str:
         with localcontext(Context(prec=50)):
             result = parser.expression()
     except DecimalException:
-        raise CalculationError("Invalid decimal operation") from None
+        raise CalculationError(
+            "Invalid decimal operation", "evaluation_failed"
+        ) from None
     if parser.peek():
         raise CalculationError("Unexpected trailing input")
     if not result:

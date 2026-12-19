@@ -25,9 +25,19 @@ copy exact relevant content without surrounding quotes, preserving whitespace,
 digits and punctuation. Use kind step only when consuming an earlier step's result.
 Set return_both true only when the user explicitly requests both results.
 Set return_last true only for an explicit request for just the last result.
-Otherwise leave both flags false. For independent steps use separate literals.
-Use arguments {} except translation,
-which requires target_language explicitly requested by the user. Never guess.
+Separate tasks alone do not specify display preferences. Leave both flags false
+unless the user explicitly controls which results to show. Use separate literals
+for independent steps.
+Use only the arguments for this step. Never copy sibling tasks into arguments.
+Calculator: arguments MUST be {}. Copy the arithmetic request verbatim,
+including original words and digit forms. Never convert it to an expression.
+Translation: require explicit target_language (never guess), optional style.
+Summary: copy each requested constraint into arguments. Include focus (what to
+report), length (how short), style (format) when specified. For example,
+"Briefly summarize costs in French" has arguments
+{"focus":"costs","length":"brief","target_language":"French"}.
+Chat: optional length and style. For chat and summaries use target_language
+only for an explicit language request. Otherwise the app supplies it.
 Clarification: missing content, missing target, unclear dependency, more than two
 operations, or mixed supported and unsupported actions. Identify the problem and
 ask for a complete reformulation. Never silently drop operations.

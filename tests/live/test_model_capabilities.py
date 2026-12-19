@@ -6,40 +6,18 @@ from typing import Literal
 
 import pytest
 from pydantic import BaseModel, ConfigDict, Field
-from pydantic_settings import SettingsError
 
-from skillroute.factory import create_llm_client
 from skillroute.llm import LLMClient, Result
-from skillroute.ollama import OllamaClient, OllamaError
-from skillroute.settings import Settings
+from skillroute.ollama import OllamaClient
 
-pytestmark = pytest.mark.live
+from .support import Probe, assert_persian, check_translation
 
-
-@pytest.fixture(scope="module")
-def discovered() -> tuple[OllamaClient, str]:
-    try:
-        settings = Settings()
-        client = create_llm_client(settings)
-    except (ValueError, SettingsError):
-        pytest.fail(
-            "Check LLM_PROVIDER, LLM_MODEL and local Ollama settings.", pytrace=False
-        )
-    assert isinstance(client, OllamaClient)
-    assert client.model == settings.llm_model
-    try:
-        digest = asyncio.run(client.model_digest())
-    except OllamaError as exc:
-        pytest.fail(
-            f"{exc}. Check LLM_BASE_URL and installed tag {client.model}.",
-            pytrace=False,
-        )
-    return client, digest
+pytestmark = [pytest.mark.live, pytest.mark.model]
 
 
-@pytest.fixture(scope="module")
-def client(discovered: tuple[OllamaClient, str]) -> LLMClient:
-    return discovered[0]
+@pytest.fixture
+def client(discovered: tuple[OllamaClient, str], probe: Probe) -> LLMClient:
+    return probe.tracked(discovered[0], "model")
 
 
 def test_connection_and_exact_tag(discovered: tuple[OllamaClient, str]) -> None:
@@ -48,15 +26,9 @@ def test_connection_and_exact_tag(discovered: tuple[OllamaClient, str]) -> None:
     print(f"Connected to Ollama: {model.model} {digest}")
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def greeting(client: LLMClient) -> Result[str]:
     return asyncio.run(client.text("در یک جمله به فارسی به مهمانان خوشامد بگو."))
-
-
-def assert_persian(text: str) -> None:
-    letters = [c for c in text if c.isalpha()]
-    assert len(letters) >= 3
-    assert sum("\u0600" <= c <= "\u06ff" for c in letters) > len(letters) / 2
 
 
 def test_persian_text(greeting: Result[str]) -> None:
@@ -91,13 +63,11 @@ def test_persian_summary(client: LLMClient) -> None:
     assert re.search(r"سه[‌ -]*شنبه", text)
 
 
-def test_translation_into_persian(client: LLMClient) -> None:
+def test_translation_into_persian(client: LLMClient, probe: Probe) -> None:
     text = asyncio.run(
         client.text("Translate into Persian: The red apple is on the table.")
     ).value
-    assert_persian(text)
-    assert "سیب" in text and "میز" in text
-    assert "قرمز" in text or "سرخ" in text
+    check_translation(text, probe)
 
 
 class Decision(BaseModel):
@@ -119,8 +89,9 @@ def classify(client: LLMClient, request: str) -> Decision:
     return asyncio.run(client.structured(instructions + request, Decision)).value
 
 
-@pytest.fixture(scope="module")
-def arithmetic(client: LLMClient) -> Decision:
+@pytest.fixture
+def arithmetic(client: LLMClient, probe: Probe) -> Decision:
+    probe.expect(["calculator"])
     return classify(client, "حاصل ۲۳ ضرب در ۱۷ را حساب کن.")
 
 
@@ -150,8 +121,9 @@ def test_persian_arithmetic_intent(arithmetic: Decision) -> None:
     ids=["translation-math", "summary-chat"],
 )
 def test_independent_intents(
-    client: LLMClient, request_text: str, skills: list[str]
+    client: LLMClient, probe: Probe, request_text: str, skills: list[str]
 ) -> None:
+    probe.expect(skills)
     result = classify(client, request_text)
     assert result.status == "ready"
     assert sorted(result.skills) == sorted(skills)
@@ -175,16 +147,65 @@ def test_independent_intents(
     ids=["summary-first", "translation-first"],
 )
 def test_dependent_intents(
-    client: LLMClient, request_text: str, skills: list[str]
+    client: LLMClient, probe: Probe, request_text: str, skills: list[str]
 ) -> None:
+    probe.expect(skills, dependent=True)
     result = classify(client, request_text)
     assert result.status == "ready"
     assert result.skills == skills
     assert result.dependent
 
 
-def test_missing_translation_target(client: LLMClient) -> None:
+def test_missing_translation_target(client: LLMClient, probe: Probe) -> None:
+    probe.expect([])
     result = classify(client, "Translate this sentence: 'The parade starts at noon.'")
     assert result.status == "clarification"
     assert result.skills == []
+    assert not result.dependent
+
+
+def test_translation_to_english(client: LLMClient) -> None:
+    answer = asyncio.run(
+        client.text("Translate into English: سارا ۲۷ کتاب را نفروخت.")
+    ).value.lower()
+    assert "sara" in answer and "27" in answer and "book" in answer
+    assert re.search(r"(?:not|n['’]t|never)\s+(?:sell|sold)", answer)
+
+
+def test_persian_instruction(client: LLMClient) -> None:
+    answer = asyncio.run(
+        client.text(
+            "فقط نام و عدد را با یک فاصله بنویس، بدون توضیح. نام سارا و عدد ۲۷ است."
+        )
+    ).value
+    assert answer.strip() == "سارا ۲۷"
+
+
+def test_preserve_facts(client: LLMClient) -> None:
+    answer = asyncio.run(
+        client.text(
+            "در یک جملهٔ فارسی خلاصه کن و نام، عدد و نتیجه را نگه دار. "
+            "لیلا ۱۲ چراغ را روز جمعه در انبار بررسی کرد. هیچ چراغی خراب نبود."
+        )
+    ).value
+    assert_persian(answer)
+    assert "لیلا" in answer and re.search("۱۲|12", answer)
+    assert "چراغ" in answer and re.search("نبود|نشد|نداشت|سالم", answer)
+
+
+@pytest.mark.parametrize(
+    ("query", "skill"),
+    [
+        ("به انگلیسی ترجمه کن: «صبح سرد است.»", "translator"),
+        ("چرا برگ درختان سبز است؟", "general_chat"),
+    ],
+    ids=["translation", "knowledge"],
+)
+def test_single_classification(
+    client: LLMClient, probe: Probe, query: str, skill: str
+) -> None:
+    probe.expect([skill])
+    result = classify(client, query)
+    assert result.status == "ready"
+    assert result.skills == [skill]
     assert not result.dependent

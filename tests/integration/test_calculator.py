@@ -78,3 +78,18 @@ def test_reject_answer_field() -> None:
     with pytest.raises(GenerationError):
         asyncio.run(registered(client, spy).execute({"expression": "Add 3 and 4"}))
     spy.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "expression", ["12 - 500% of 12", "500 - 12% of -500", "440", "500 * 0.88"]
+)
+def test_discount_rejects_changed_operands(expression: str) -> None:
+    client = ScriptedLLMClient([Reply(json.dumps({"expression": expression}))])
+    spy = Mock(wraps=calculate)
+    with pytest.raises(CalculationError):
+        asyncio.run(
+            registered(client, spy).execute(
+                {"expression": "Apply a 12% discount to $500"}
+            )
+        )
+    spy.assert_not_called()

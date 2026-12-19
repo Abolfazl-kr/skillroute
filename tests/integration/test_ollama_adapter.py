@@ -200,10 +200,11 @@ def test_smoke_report(capsys: pytest.CaptureFixture[str]) -> None:
         )
         return httpx.Response(200, json={"message": {"content": content}})
 
-    assert asyncio.run(smoke(local(handler))) == 0
+    assert asyncio.run(smoke(local(handler))) == 1
     assert paths == ["/api/tags", "/api/chat", "/api/chat"]
     report = capsys.readouterr().out
     assert digest in report and "private" not in report
+    assert "FAIL Persian greeting" in report
     assert "usage" in report and "duration_ms" in report
 
 
@@ -250,7 +251,9 @@ def test_unrepresentable_schema_never_sent() -> None:
         asyncio.run(client.structured("test", InvalidSchema))
 
 
-@pytest.mark.parametrize("reply", ["سلام!", "<think>hidden</think>سلام!"])
+@pytest.mark.parametrize(
+    "reply", ["سلام!", "<think>hidden</think>سلام!", "سلام! چطوری؟", "!!!"]
+)
 def test_console_smoke(
     reply: str, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -271,7 +274,7 @@ def test_console_smoke(
 
     monkeypatch.setattr(sys, "argv", ["smoke", "--live"])
     monkeypatch.setattr("skillroute.smoke.create_llm_client", lambda _: local(respond))
-    assert main() == 0
+    assert main() == (0 if reply == "سلام!" else 1)
     report = capsys.readouterr().out
     assert "hidden" not in report and "synthetic-cloud-key" not in report
     if reply == "سلام!":
@@ -280,7 +283,9 @@ def test_console_smoke(
     assert "input_tokens=10 output_tokens=3" in report
     assert "Provider-reported USD=N/A (partial, 0/2 known)" in report
     assert "Hypothetical reference USD=N/A" in report
-    assert "PASS both" in report
+    assert "PASS text generation" in report
+    assert ("PASS Persian greeting" in report) == (reply == "سلام!")
+    assert ("FAIL Persian greeting" in report) == (reply != "سلام!")
 
 
 def test_smoke_failure(capsys: pytest.CaptureFixture[str]) -> None:

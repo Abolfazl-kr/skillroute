@@ -36,7 +36,13 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["live: requires an explicitly enabled local Ollama server and installed model"]
+markers = [
+    "unit: isolated deterministic checks",
+    "integration: offline component checks",
+    "model: direct model capabilities",
+    "e2e: complete live application graph",
+    "live: requires an explicitly enabled local Ollama server and installed model",
+]
 addopts = "--import-mode=importlib"
 
 [tool.ruff.lint]

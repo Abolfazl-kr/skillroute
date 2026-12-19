@@ -31,6 +31,7 @@ class Row:
     total_tokens: int | None = None
     reported_usd: Decimal | None = None
     estimated_usd: Decimal | None = None
+    error_code: str | None = None
 
 
 @dataclass

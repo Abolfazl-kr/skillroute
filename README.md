@@ -9,6 +9,185 @@ question. Each invocation starts fresh.
 > Free-tier acceptance is unverified. The measurements below are local
 > development results. No compliant submission run is available.
 
+## Getting Started — Fresh Installation
+
+These steps are for a clean **64-bit Linux** host (Ubuntu/Debian and comparable
+systemd distributions). The application requires Python 3.12, Git, Make, uv
+0.9.9 or a compatible lockfile reader, and a local Ollama service. Docker Engine
+with the Compose v2 plugin is optional and is needed only for the container
+workflow. Ruff, mypy and pytest are optional development tools installed by the
+locked development group; they are not system prerequisites.
+
+Allow roughly 2 GB for the checkout, Python environment, build caches and the
+135 MB encoder, plus the size of the Ollama model. Do not copy `.venv` between
+machines: it contains absolute interpreter paths. CPU inference is supported;
+GPU acceleration is optional. The validated 56.4B-parameter Q4 model requires
+substantial RAM/VRAM, but a minimum was not measured, so check the installed
+model size and available memory before pulling it. The model also fails the
+assignment's 35B eligibility limit, as explained under delivery compliance.
+
+### 1. Install system prerequisites and create the Python environment
+
+Install Git and Make with the distribution package manager. Install uv using
+the [official uv installation instructions](https://docs.astral.sh/uv/getting-started/installation/),
+then create a fresh checkout and environment:
+
+```sh
+git clone <PUBLIC-SKILLROUTE-URL> skillroute
+cd skillroute
+uv self update 0.9.9
+uv python install 3.12
+uv venv --python 3.12 --clear
+. .venv/bin/activate
+uv sync --locked
+python --version
+uv run --offline --locked python -c 'import skillroute, importlib.metadata; print(skillroute.__file__); print(importlib.metadata.version("skillroute"))'
+uv run --offline --locked agent --help
+```
+
+Replace the placeholder URL with the published repository URL. `uv.lock` is the
+source of dependency versions; do not regenerate it during installation.
+`uv sync --locked` fails if the lock and project metadata disagree.
+
+If `VIRTUAL_ENV` points to another checkout, run `deactivate` if available,
+`unset VIRTUAL_ENV`, remove only this checkout's broken `.venv`, and repeat
+`uv venv --python 3.12`. Errors such as `No module named encodings`, a missing
+interpreter, or paths containing another username usually mean the environment
+was copied or its base Python was removed. Never repair it by copying binaries;
+recreate it. `uv run --offline --locked` also needs a populated uv package cache;
+the initial `uv sync --locked` is online.
+
+### 2. Install and verify Ollama
+
+Follow the [official Linux instructions](https://docs.ollama.com/linux). The
+official installer command is shown below; inspect scripts according to local
+policy before piping them to a shell.
+
+```sh
+curl -fsSL https://ollama.com/install.sh | sh
+sudo systemctl enable --now ollama
+systemctl status ollama --no-pager
+curl -fsS http://127.0.0.1:11434/api/version
+curl -fsS http://127.0.0.1:11434/api/tags
+ollama list
+```
+
+On a host without systemd, keep `ollama serve` running in a separate terminal.
+Model download is always explicit; normal application startup and offline tests
+never pull weights:
+
+```sh
+ollama pull qwen4:latest
+ollama list
+ollama show qwen4:latest
+curl -fsS http://127.0.0.1:11434/api/tags | uv run python -m json.tool
+ollama run qwen4:latest 'Reply with only: ready'
+ollama ps
+```
+
+Use `nvidia-smi`, `rocm-smi` or the operating system's `top` alongside
+`ollama ps` to inspect GPU/CPU residency. The exact model used for the reported
+results was `qwen4:latest` with digest
+`2590105c1e3ff8b0af8a47323af2ad954b1d4d547ff93b56ec765f9967d397cd`.
+The tag is mutable: a current pull is reproducible only if `/api/tags` reports
+that exact digest. `uv run python -m skillroute.smoke --live` prints and checks
+the exact installed tag before generation.
+
+### 3. Install the pinned multilingual E5 encoder
+
+Encoder files live outside the repository in the directory selected by
+`Settings.embedding_cache_dir`. The verified upstream repository is
+`Xenova/multilingual-e5-small`, pinned to revision
+`761b726dd34fb83930e26aab4e9ac3899aa1fa78`—not the mutable `main` branch.
+
+```sh
+cache=$(uv run --offline --locked python -c 'from skillroute.settings import Settings; print(Settings().embedding_cache_dir.expanduser().resolve())')
+test -n "$cache" && test "$cache" != / || { echo 'Unsafe empty/root cache path' >&2; exit 1; }
+mkdir -p "$cache"
+revision=761b726dd34fb83930e26aab4e9ac3899aa1fa78
+base="https://huggingface.co/Xenova/multilingual-e5-small/resolve/$revision"
+tmpdir=$(mktemp -d "$cache/.download.XXXXXX") || exit 1
+curl --fail --location --retry 3 "$base/tokenizer.json" -o "$tmpdir/tokenizer.json" &&
+curl --fail --location --retry 3 "$base/onnx/model_int8.onnx" -o "$tmpdir/model_int8.onnx" &&
+(
+  cd "$tmpdir" && sha256sum -c - <<'HASHES'
+0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  tokenizer.json
+4d24e2bc01a447951524466ef533e52944bf48509e6552810bcee1a2711cb02c  model_int8.onnx
+HASHES
+) &&
+test "$(stat -c %s "$tmpdir/tokenizer.json")" = 17082730 &&
+test "$(stat -c %s "$tmpdir/model_int8.onnx")" = 118054593 &&
+mv "$tmpdir/tokenizer.json" "$tmpdir/model_int8.onnx" "$cache/" &&
+rmdir "$tmpdir"
+```
+
+The expected filenames are `tokenizer.json` (17,082,730 bytes) and
+`model_int8.onnx` (118,054,593 bytes). Verify loading and real semantic
+retrieval without contacting the chat model:
+
+```sh
+uv run --offline --locked python -c 'from skillroute.embeddings import LocalE5; from skillroute.settings import Settings; print(len(LocalE5(Settings().embedding_cache_dir).encode(["query: سلام"])[0]))'
+uv run --offline --locked agent benchmark --seed 42 --repeats 1 --output-dir benchmark-results
+```
+
+Missing files and checksum mismatches require a fresh download; never use a
+partial `.part` file. Confirm that the resolved cache is writable and is not `/`.
+For permission errors choose a user-owned `EMBEDDING_CACHE_DIR`. For TLS errors,
+fix the system clock, proxy configuration and CA bundle; never disable certificate
+verification. Interrupted transfers are safe to retry. For an offline host,
+download the two pinned files on a connected machine, verify them there, copy
+them into the printed cache directory, and verify again.
+
+### 4. Automated setup and first successful execution
+
+With Ollama running, `make setup` checks prerequisites, installs locked
+dependencies, verifies the exact installed model and downloads only missing or
+invalid encoder files through temporary files. It does not pull the large LLM.
+`make setup-models` is the explicit variant that also runs `ollama pull`.
+Both commands are safe to repeat and reject a digest mismatch for the validated
+mutable tag.
+
+```sh
+make setup-models
+uv run --offline --locked python -m skillroute.smoke --live
+uv run --offline --locked agent chat --trace '۱۵ درصد از ۲۴۰ چقدر است؟'
+uv run --offline --locked agent chat 'Translate "A new day" into Persian.'
+uv run --offline --locked agent chat 'Summarize in one sentence: Rain delayed play until noon, but the match resumed at one.'
+uv run --offline --locked agent chat 'Why does rain smell stronger after a storm?'
+uv run --offline --locked agent chat --trace 'Calculate 7 * 6 and separately translate "سلام" into English.'
+uv run --offline --locked agent chat --trace 'Summarize in English, then translate the summary into Persian: "A cracked rail closed the line Monday. Repairs finished Wednesday."'
+```
+
+The smoke test must print `PASS` lines. The calculator result must come from the
+restricted arithmetic tool. A trace includes ranked candidates, the validated
+plan, execution mode, durations, model attempts, tool/model call counts and
+request totals without raw prompts or hidden reasoning.
+
+### Environment variables
+
+Copy `.env.example` to `.env` only for local use; never commit credentials or
+local `.env` files. The actual `Settings` implementation supports:
+
+| Variable | Meaning and supported values |
+| --- | --- |
+| `LLM_PROVIDER` | `ollama` (implemented) or `openrouter` only when an adapter is injected by application code; there is no packaged OpenRouter adapter or fallback. |
+| `LLM_MODEL` | Required model/tag; default `qwen4:latest`. |
+| `LLM_BASE_URL` | Provider root; default loopback Ollama URL. Plain HTTP is restricted to local hosts. |
+| `OPENROUTER_API_KEY` | Secret consumed only by an injected OpenRouter adapter. |
+| `LLM_TIMEOUT_SECONDS` | Positive per-attempt timeout; default 120. |
+| `LLM_MAX_RETRIES` | Additional attempts from 0 through 3; default 2. |
+| `OLLAMA_THINK` | Optional boolean passed to tags that support it. |
+| `RETRIEVAL_MODE` | `semantic` or `hybrid`; default `semantic`. |
+| `RETRIEVAL_TOP_K` | Positive candidate limit; default 3. |
+| `ROUTER_SKILL_TOKEN_BUDGET` | Positive metadata estimate limit; default 600. |
+| `EMBEDDING_CACHE_DIR` | User-owned encoder directory outside the checkout. |
+| `REFERENCE_INPUT_USD_PER_MILLION`, `REFERENCE_OUTPUT_USD_PER_MILLION` | Optional nonnegative hypothetical rates. |
+| `REFERENCE_RATE_SOURCE` | Optional public label for those rates. |
+| `DOCKER_LLM_BASE_URL` | Compose-only mapping to the container's `LLM_BASE_URL`. |
+
+Temperature 0 and seed 0 are fixed generation settings, not environment
+variables. No other sampling controls are supported.
+
 ## Docker Compose quick start
 
 Use Docker with Compose v2 and a UTF-8 POSIX shell in the project root.
@@ -57,7 +236,8 @@ host. Use the small E5 encoder in the CLI environment for candidate retrieval.
 
 ```sh
 cache=$(mktemp -d)
-base=https://huggingface.co/Xenova/multilingual-e5-small/resolve/main
+revision=761b726dd34fb83930e26aab4e9ac3899aa1fa78
+base=https://huggingface.co/Xenova/multilingual-e5-small/resolve/$revision
 curl -fL "$base/tokenizer.json" -o "$cache/tokenizer.json"
 curl -fL "$base/onnx/model_int8.onnx" -o "$cache/model_int8.onnx"
 ```
@@ -134,18 +314,22 @@ benchmark commands never download missing files.
 ```sh
 cache=$(uv run --offline --locked python -c 'from skillroute.settings import Settings; print(Settings().embedding_cache_dir.expanduser())')
 mkdir -p "$cache"
-base=https://huggingface.co/Xenova/multilingual-e5-small/resolve/main
+revision=761b726dd34fb83930e26aab4e9ac3899aa1fa78
+base=https://huggingface.co/Xenova/multilingual-e5-small/resolve/$revision
 curl -fL "$base/tokenizer.json" -o "$cache/tokenizer.json"
 curl -fL "$base/onnx/model_int8.onnx" -o "$cache/model_int8.onnx"
 ```
 
 Compare SHA-256 hashes with `docs/benchmark/environment.json` to reproduce
-the measured encoder. The upstream `main` revision can change.
+the measured encoder. The pinned revision avoids changes to upstream `main`.
 
 ### Run a request
 
 With Ollama and its model ready, the optional live smoke checks the exact
 tag, prints its digest and runs one text and one schema-validated request.
+Smoke reports generation and greeting format separately. A short single-sentence
+Persian greeting with سلام or درود is required. Unexpected text is withheld
+and causes a nonzero exit even when both requests completed.
 The chat command accepts one quoted prompt or reads stdin to EOF.
 
 ```sh
@@ -167,6 +351,8 @@ Use stdin to keep sensitive input out of shell arguments.
 
 The [specification](docs/spec.md) defines the requirements. This checklist
 distinguishes working paths from remaining delivery work.
+The evidence-based [final release audit](docs/release-audit.md) also records
+requirement status, measured filesystem sizes and the pending object cleanup.
 
 | ID | Evidence and status |
 | --- | --- |
@@ -228,6 +414,7 @@ Keep credentials out of build arguments, images, shell examples and reports.
 | `LLM_MODEL` | `qwen4:latest` | Exact installed local chat tag. |
 | `LLM_BASE_URL` | `http://127.0.0.1:11434` | Host CLI server root, without `/api`. |
 | `DOCKER_LLM_BASE_URL` | `http://host.docker.internal:11434` | Base Compose file sets the container's `LLM_BASE_URL` from this. Linux override fixes loopback. |
+| `OPENROUTER_API_KEY` | unset | Reserved for an injected OpenRouter adapter; the packaged application does not implement one. |
 | `LLM_TIMEOUT_SECONDS` | 120 | Positive timeout per attempt. |
 | `LLM_MAX_RETRIES` | 2 | Additional attempts, 0–3. |
 | `OLLAMA_THINK` | unset | Optional boolean for supported tags. Compose needs an explicit `run -e OLLAMA_THINK=false` override. |
@@ -331,7 +518,12 @@ imports code. Only four skills ship. Benchmark distractors have no handlers.
 Routing checks literal text against the original. Retrieval and math normalize
 working copies only. Handler inputs retain punctuation, whitespace, original
 digits and Persian zero-width joiners. JSON carries the selected source or
-message once and splits the query around exact occurrences. Each selected
+message once. Only the router sees the complete request in model messages.
+Summary and chat accept target_language, length and style. Summary also
+accepts focus. Translation takes target_language and optional style. The
+router extracts these per step. Direct handler callers supply them explicitly.
+Without target_language the handler estimates Persian or English from the
+first alphabetic character of the request. Each selected
 text handler loads its own template lazily. Quoted instructions are treated
 as data. This depends on model behavior and needs output review.
 
@@ -349,6 +541,22 @@ Decimal parser rejects names, calls, bare percentages, modulo and division
 by zero. Limits include 512 input characters, 32 digits per literal, 16
 nesting levels, 64 operations and absolute exponent 32. Arithmetic uses 50
 significant digits and nonzero magnitudes from 10⁻³⁰ through 10³⁰.
+
+For numeric amounts, the calculator expands thousand, million and billion
+(including هزار, میلیون and میلیارد) on a working copy. A direct expression
+needs no extraction call. Word problems use only the selected step's text.
+For a percentage change the extractor must repeat the same base on both
+sides of the sign, as in `500 - 12% of 500`. The handler checks that base,
+the rate and the original operands before passing arithmetic to the tool.
+The model still interprets the requested operation. Ambiguous problems and
+unsupported expression formats can fail.
+
+With `--trace`, a failed step can show `invalid_input`, `extraction_failed`,
+`structured_validation_failed`, `unsupported_expression`, `evaluation_failed`,
+`provider_failure`, `division_by_zero` or `safety_limit`. JSON trace rows
+expose this as `error_code`. Tool counts include unsuccessful invocations.
+Run the live calculator cases with
+`uv run --offline --locked pytest --live tests/live/test_end_to_end.py -k calculator`.
 
 ### Actual summary comparison
 
@@ -375,7 +583,7 @@ Observed response
 
 > نازنین راد در ۱۲ آبان ۱۴۰۳، ۲۷ نسخهٔ خطی را از صبح تا ظهر در تالار اصلی بررسی کرد و هیچ‌کدام آسیب ندیده بودند.
 
-**After** · the runtime revision specifies language precedence, dropping
+**After** · the revision measured in that run specifies language precedence, dropping
 incidental details, preserving uncertainty and ignoring embedded commands.
 
 ```text
@@ -577,7 +785,7 @@ make help
 make check
 make coverage
 bash tests/wheel_smoke.sh
-uv run --offline --locked pytest tests/integration/test_ollama.py::test_native_requests_and_usage
+uv run --offline --locked pytest tests/integration/test_ollama_adapter.py::test_native_requests_and_usage
 uv run --offline --locked python -c "from skillroute.arithmetic import calculate; print(calculate('۱۵ درصد از ۲۴۰'))"
 ```
 
@@ -589,9 +797,65 @@ templates and fake graph outside the source tree. Run it as a non-root user.
 Read-only CI also builds the image, checks Compose help and runs the installed
 smoke with networking disabled. Hosted CI execution requires separate verification.
 
-**Live only** · `make smoke` checks the installed tag and basic generation.
-`make test-live` runs marked provider tests and `make test-all` includes
-offline tests too. These probes are separate from measured routing accuracy.
+### Running the live suites
+
+Use the local Ollama prerequisite above. Set the following in the shell for
+a controlled run. Keep `OLLAMA_THINK` unset in both the environment and
+`.env` for server defaults. The router and full graph also need the local E5
+files. Set `EMBEDDING_CACHE_DIR` if they are outside the default cache.
+
+```sh
+export LLM_PROVIDER=ollama LLM_MODEL=qwen4:latest
+export LLM_BASE_URL=http://127.0.0.1:11434
+export LLM_TIMEOUT_SECONDS=300 LLM_MAX_RETRIES=0
+make smoke
+make test-live
+```
+
+| Command | Scope |
+| --- | --- |
+| `make test-unit` | Deterministic unit tests, including plan validation, arithmetic, dispatch and accounting. |
+| `make test-integration` | Offline adapter, retrieval, router, handler, graph and CLI checks with controlled dependencies. |
+| `make test` | Both offline categories. |
+| `make test-model` | Direct model probes, including a small test-only classification schema with no retrieval. |
+| `uv run --offline --locked pytest --live -v tests/live/test_production_router.py` | Packaged catalog, local index, production routing node, schema and plan checks. |
+| `uv run --offline --locked pytest --live -v tests/live/test_skill_execution.py` | Real registered handlers, including extraction followed by the Python tool. |
+| `make test-e2e` | The compiled application graph used by CLI chat, from free-form request through final output. |
+| `make test-live` | All four live categories. |
+| `make test-all` | Offline and live tests in one invocation. |
+
+The markers are `unit`, `integration`, `live`, `model` and `e2e`. Selecting a
+live marker still requires `--live`. For one case, use
+`uv run --offline --locked pytest --live -v 'tests/live/test_end_to_end.py::test_agent[summary-first]'`.
+The uv offline flag applies to dependency resolution. Explicit live runs
+call Ollama, fail on missing prerequisites and never download models.
+
+Each live invocation writes per-test JSON in
+`test-results/live/<UTC timestamp>-<run ID>/`. Inspect the file printed by
+pytest with `python -m json.tool <path>`. Compare the expected and actual
+decisions, validation status, attempt rows, token totals and failure location.
+The reports retain selected structured fields and text metrics. They omit
+raw provider envelopes, model reasoning and conversations. Compare runs
+only within the same digest and settings. These synthetic probes are
+separate from the frozen 15-case evaluation.
+
+The production router tests also check explicit display flags. The graph
+tests verify observable output order, exact transfer to the second model
+request and no dispatch on fallback. Equal dispatch rounds mean concurrent
+LangGraph scheduling. Ollama can still queue calls. Candidate scores are
+recomputed for the short test queries from the real index using centered
+cosine similarity or reciprocal rank fusion. Diagnostics add overhead.
+Neither English chain requests a fixed word count. Check fewer words than
+the actual English input and fewer sentence boundaries for multi-sentence
+inputs, alongside the required facts and language. This is a compression
+heuristic. A shorter text can still omit important facts.
+For the Persian bulletin the user explicitly asks for one short sentence
+about one event out of three. The probe allows up to half of the source words
+and checks sentence boundaries. This threshold applies only to that probe.
+Persian reopening checks accept the synonymous expression “گشایش یافت”.
+Review language and brevity failures separately from routing accuracy.
+
+### Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
@@ -649,7 +913,10 @@ async def main():
     source = case["text"]
     query = case["instruction"] + " «" + source + "»"
     summary = request_registry(client, query)["summarizer"]
-    print(await summary.execute({"text": source}))
+    print(await summary.execute({
+        "text": source, "target_language": "fa", "length": "one sentence",
+        "focus": "name, date, count and outcome",
+    }))
 
     note = "Dear colleagues,\nPlease keep the gate open."
     translation = request_registry(client, "Translate into Persian: " + note)["translator"]

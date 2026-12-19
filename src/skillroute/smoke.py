@@ -83,16 +83,23 @@ async def smoke(
     try:
         print(f"Running {task}...", flush=True)
         text = await accounting.run(
-            "1", task, client.text("در یک جملهٔ کوتاه به فارسی سلام کن.")
+            "1",
+            task,
+            client.text(
+                "در یک جملهٔ کوتاه به فارسی سلام کن. "
+                "فقط متن ساده، بدون شکلک یا جملهٔ اضافی."
+            ),
         )
         _report(task, accounting.snapshot())
-        if show_responses:
-            # Only display a short Persian greeting, never markup or reasoning.
-            greeting = text.value.strip()
-            if re.fullmatch(r"[آ-غف-ی‌ ،؛؟!.]{1,200}", greeting):
-                print(greeting)
-            else:
-                print("[Unexpected response format withheld]")
+        greeting = text.value.strip()
+        valid = bool(
+            re.fullmatch(r"[آ-غف-ی‌ ،؛]{1,199}[؟!.]?", greeting)
+            and re.search(r"\b(?:سلام|درود)\b", greeting)
+        )
+        if not valid:
+            print("FAIL Persian greeting format [Unexpected response format withheld]")
+        elif show_responses:
+            print(greeting)
         task = "Structured output"
         print(f"Running {task}...", flush=True)
         result = await accounting.run(
@@ -110,7 +117,10 @@ async def smoke(
         print(f"FAIL {task}", flush=True)
         return 1
     _totals(accounting.snapshot())
-    print("PASS both generation checks", flush=True)
+    print("PASS text generation and structured language validation", flush=True)
+    if not valid:
+        return 1
+    print("PASS Persian greeting format", flush=True)
     return 0
 
 

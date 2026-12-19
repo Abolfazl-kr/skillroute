@@ -12,6 +12,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command, Send
 
+from skillroute.arithmetic import CalculationError
 from skillroute.llm import GenerationError, LLMClient
 from skillroute.plans import PreviousResult, Ready, Step
 from skillroute.registry import packaged_manifests
@@ -119,6 +120,7 @@ def _execution_node(
         started = perf_counter_ns()
         result = None
         timed_out = False
+        error_code = None
         try:
             if trace := runtime.context:
                 tracked = TracedClient(client, trace, step.id, skill_id)
@@ -130,10 +132,18 @@ def _execution_node(
             skill = registry[skill_id]
             arguments = step.resolve(state.previous)
             result = await skill.execute(arguments.model_dump())
+        except CalculationError as exc:
+            error_code = exc.code
         except GenerationError as exc:
+            error_code = (
+                "structured_validation_failed"
+                if exc.attempts[-1].status == "invalid_output"
+                else "provider_failure"
+            )
             timed_out = exc.attempts[-1].status == "timeout"
         except TimeoutError:
             timed_out = True
+            error_code = "provider_failure"
         except Exception:
             # Handler errors can contain private payloads. Cancellation propagates.
             pass
@@ -148,6 +158,7 @@ def _execution_node(
                     step.id,
                     "timeout" if timed_out else outcome.status,
                     timing.elapsed_ms,
+                    error_code=error_code,
                 )
             )
         return {"outcomes": {step.id: outcome}}

@@ -28,6 +28,15 @@ dist/
 *.egg-info/
 *.whl
 
+# Downloaded model artifacts (kept in EMBEDDING_CACHE_DIR or Ollama storage)
+*.onnx
+*.onnx_data
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+
 # Local diagnostics
 *.log
 .traces/
@@ -35,3 +44,7 @@ traces/
 *.trace
 trace*.json
 trace*.jsonl
+
+/test-results/
+/benchmark-results/
+/local-observations.*/

@@ -270,3 +270,12 @@ def test_skip_on_failed_extraction(monkeypatch: pytest.MonkeyPatch) -> None:
     assert any(
         r["node"] == "general_chat" and r["status"] == "skipped" for r in trace["rows"]
     )
+
+
+def test_calculator_trace_error_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    script(monkeypatch, Reply(plan("calculator", "7/0")))
+    result = runner.invoke(cli.app, ["chat", "7/0", "--trace"], env={"COLUMNS": "100"})
+    assert result.exit_code == 1
+    assert "division_by_zero" in result.output
+    assert "Math calls 1" in result.output
+    assert "7/0" not in result.output

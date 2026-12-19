@@ -1,8 +1,12 @@
+import asyncio
 from decimal import localcontext
 
 import pytest
 
 from skillroute.arithmetic import CalculationError, calculate
+from skillroute.calculator import Calculator
+from skillroute.contracts import CalculatorInput
+from skillroute.fake import ScriptedLLMClient
 
 
 @pytest.mark.parametrize(
@@ -90,3 +94,20 @@ def test_arithmetic(expression: str, expected: str) -> None:
 def test_rejected(expression: str) -> None:
     with pytest.raises(CalculationError):
         calculate(expression)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("500 - 12% of 500", "440"),
+        ("Calculate -2.5 * 4.", "-10"),
+        ("١٥٪ از ٢٤٠؟", "36"),
+        ("Calculate 15% of 240.", "36"),
+        ("۲٫۵ میلیارد - ۳ میلیون + ۷ هزار", "2497007000"),
+        ("1 billion - 2 million + 3 thousand", "998003000"),
+        ("Calculate (1,200 + 50) / 5.", "250"),
+    ],
+)
+def test_direct_calculator_without_generation(source: str, expected: str) -> None:
+    handler = Calculator(ScriptedLLMClient([]))
+    assert asyncio.run(handler(CalculatorInput(expression=source), None)) == expected

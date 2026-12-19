@@ -45,6 +45,9 @@ class PreviousResult(StrictModel):
 
 
 class Arguments(StrictModel):
+    focus: Content | None = None
+    length: Content | None = None
+    style: Content | None = None
     target_language: Content | None = None
 
 
@@ -85,10 +88,8 @@ class Ready(StrictModel):
             if isinstance(step.source, PreviousResult):
                 if step.source.step_id not in seen:
                     raise ValueError("Expected a reference to an earlier step")
-                contract = input_contract(step.skill)
-                options = set(contract.model_fields) - {contract.source_field}
-                if options != step.arguments.model_dump(exclude_none=True).keys():
-                    raise ValueError("Invalid arguments for a dependent step")
+                # Validate all options now. Only the source value is pending.
+                step.resolve(previous="pending")
             else:
                 if scope is not None and step.source.text not in scope.query:
                     raise ValueError("Source must be a verbatim excerpt")

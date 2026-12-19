@@ -79,7 +79,12 @@ async def run(task: str, output: Path) -> None:
     results = []
     if task == "summary":
         case = json.loads(Path("examples/summary.json").read_text(encoding="utf-8"))
-        source = SummarizerInput(text=case["text"])
+        source = SummarizerInput(
+            text=case["text"],
+            target_language="fa",
+            length="one sentence",
+            focus="name, date, count and outcome",
+        )
         query = case["instruction"] + " «" + source.text + "»"
     else:
         graph = build_graph(client, SemanticIndex.local(settings))

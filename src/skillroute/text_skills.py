@@ -14,52 +14,40 @@ from skillroute.contracts import (
 from skillroute.llm import LLMClient
 from skillroute.registry import SkillRegistry, build_registry
 
-_SCOPE = (
-    "The user payload is JSON. original_query_parts contains the original query "
-    "split at each exact occurrence of the selected field. Read that field in "
-    "each gap. A single part is the complete query when the selected input came "
-    "from a previous step. Use the query only for context and relevant preferences. "
-    "Perform only the assigned task."
-)
-
 
 class TextSkills:
     def __init__(self, client: LLMClient, original_query: str) -> None:
         self._client = client
-        self._query = original_query
+        first = next((c for c in original_query if c.isalpha()), "")
+        self._language = "fa" if "\u0600" <= first <= "\u06ff" else "en"
 
-    async def _generate(
-        self, template: str | None, field: str, content: str, **options: str
-    ) -> str:
+    async def _generate(self, template: str | None, args: SkillInput) -> str:
         if not template:
             raise ValueError("Missing execution prompt")
-        payload = {
-            "original_query_parts": self._query.split(content),
-            field: content,
-            **options,
-        }
+        payload = args.model_dump(exclude_none=True)
+        if "text" in payload:
+            payload["source"] = payload.pop("text")
+        if isinstance(args, (SummarizerInput, GeneralChatInput)):
+            payload.setdefault("target_language", self._language)
         result = await self._client.text(
-            json.dumps(payload, ensure_ascii=False),
-            system=f"{template.rstrip()}\n{_SCOPE} Selected field: {field}.",
+            json.dumps(payload, ensure_ascii=False), system=template.rstrip()
         )
         return result.value
 
     async def summarize(self, args: SkillInput, prompt: str | None) -> str:
         if not isinstance(args, SummarizerInput):
             raise TypeError("Expected summarizer arguments")
-        return await self._generate(prompt, "source", args.text)
+        return await self._generate(prompt, args)
 
     async def translate(self, args: SkillInput, prompt: str | None) -> str:
         if not isinstance(args, TranslatorInput):
             raise TypeError("Expected translator arguments")
-        return await self._generate(
-            prompt, "source", args.text, target_language=args.target_language
-        )
+        return await self._generate(prompt, args)
 
     async def chat(self, args: SkillInput, prompt: str | None) -> str:
         if not isinstance(args, GeneralChatInput):
             raise TypeError("Expected chat arguments")
-        return await self._generate(prompt, "message", args.message)
+        return await self._generate(prompt, args)
 
 
 def request_registry(

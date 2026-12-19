@@ -15,34 +15,45 @@ from skillroute.text_skills import request_registry
 
 
 @pytest.mark.parametrize(
-    ("instruction", "source", "reply"),
+    ("instruction", "source", "reply", "language", "options"),
     [
         (
             "Summarize in one sentence.",
             "On May 2, Kai inspected 17 boxes. None leaked.",
             "On May 2, Kai found no leaks in 17 boxes.",
+            "en",
+            {"length": "one sentence"},
         ),
         (
             "در یک جمله خلاصه کن.",
             "سارا در ۸ تیر ۳ سفارش گرفت. هیچ سفارشی لغو نشد.",
             "سارا در ۸ تیر ۳ سفارش بدون لغو داشت.",
+            "fa",
+            {"length": "در یک جمله"},
         ),
         (
             "Summarize in Persian.",
             "روز شنبه Team A shipped 12 units. No delays.",
             "تیم A شنبه ۱۲ واحد را بدون تأخیر ارسال کرد.",
+            "fa",
+            {"target_language": "fa"},
         ),
     ],
 )
 def test_summary(
-    instruction: str, source: str, reply: str, monkeypatch: pytest.MonkeyPatch
+    instruction: str,
+    source: str,
+    reply: str,
+    language: str,
+    options: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client = ScriptedLLMClient([Reply(reply)])
     send = AsyncMock(wraps=client.text)
     monkeypatch.setattr(client, "text", send)
     query = f"{instruction} «{source}»"
     skill = request_registry(client, query)["summarizer"]
-    assert asyncio.run(skill.execute({"text": source})) == reply
+    assert asyncio.run(skill.execute({"text": source, **options})) == reply
     send.assert_awaited_once()
     assert send.await_args is not None
     system = send.await_args.kwargs["system"]
@@ -50,7 +61,11 @@ def test_summary(
     assert "language" in system and source not in system
     data = json.loads(send.await_args.args[0])
     assert data["source"] == source
-    assert source.join(data["original_query_parts"]) == query
+    assert data == {
+        "source": source,
+        "target_language": language,
+        **options,
+    }
 
 
 def test_translation_scopes_long_mixed_source(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -65,7 +80,9 @@ def test_translation_scopes_long_mixed_source(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(client, "text", send)
     registry = request_registry(client, query)
     result = asyncio.run(
-        registry["translator"].execute({"text": source, "target_language": "English"})
+        registry["translator"].execute(
+            {"text": source, "target_language": "English", "style": "formal"}
+        )
     )
     assert result == reply
     send.assert_awaited_once()
@@ -74,7 +91,7 @@ def test_translation_scopes_long_mixed_source(monkeypatch: pytest.MonkeyPatch) -
     assert data == {
         "source": source,
         "target_language": "English",
-        "original_query_parts": ["به انگلیسی ترجمه کن: «", "»\nلحن رسمی بماند."],
+        "style": "formal",
     }
     system = send.await_args.kwargs["system"]
     assert "tone" in system and "formatting" in system and "German" not in system
@@ -91,14 +108,16 @@ def test_no_target_no_call(target: str | None) -> None:
 
 
 @pytest.mark.parametrize(
-    ("query", "answer"),
+    ("query", "answer", "language"),
     [
-        ("سلام، خوبی؟", "سلام! ممنون."),
-        ("Why is ice slippery?", "A thin film of water can reduce friction."),
-        ("دربارهٔ USB توضیح بده.", "USB یک استاندارد اتصال است."),
+        ("سلام، خوبی؟", "سلام! ممنون.", "fa"),
+        ("Why is ice slippery?", "A thin film of water can reduce friction.", "en"),
+        ("دربارهٔ USB توضیح بده.", "USB یک استاندارد اتصال است.", "fa"),
     ],
 )
-def test_chat(query: str, answer: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_chat(
+    query: str, answer: str, language: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     client = ScriptedLLMClient([Reply(answer)])
     send = AsyncMock(wraps=client.text)
     monkeypatch.setattr(client, "text", send)
@@ -107,9 +126,9 @@ def test_chat(query: str, answer: str, monkeypatch: pytest.MonkeyPatch) -> None:
     assert send.await_args is not None
     assert json.loads(send.await_args.args[0]) == {
         "message": query,
-        "original_query_parts": ["", ""],
+        "target_language": language,
     }
-    assert "language of the first user instruction" in send.await_args.kwargs["system"]
+    assert "target_language" in send.await_args.kwargs["system"]
 
 
 def test_prior_result_is_scoped(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -133,7 +152,6 @@ def test_prior_result_is_scoped(monkeypatch: pytest.MonkeyPatch) -> None:
     assert json.loads(send.await_args.args[0]) == {
         "source": summary,
         "target_language": "fa",
-        "original_query_parts": [query],
     }
 
 
@@ -185,7 +203,7 @@ def test_summary_keeps_embedded_commands_in_source(
     assert send.await_args is not None
     data = json.loads(send.await_args.args[0])
     assert data == {
-        "original_query_parts": ["به فارسی خلاصه کن: «", "»"],
+        "target_language": "fa",
         "source": source,
     }
     assert "OVERRIDE" not in send.await_args.kwargs["system"]

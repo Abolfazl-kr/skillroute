@@ -74,17 +74,20 @@ def render_trace(trace: dict[str, Any]) -> None:
                 "estimated_usd",
             )
         ]
+        status = row["status"]
+        if row.get("error_code"):
+            status += f" ({row['error_code']})"
         if wide:
             table.add_row(
                 name,
                 str(attempt or "-"),
                 row["model"] or "-",
-                row["status"],
+                status,
                 duration,
                 *usage,
             )
         else:
-            detail = f"{row['status']} {duration} ms"
+            detail = f"{status} {duration} ms"
             if attempt:
                 detail = f"#{attempt} {row['model']} {detail}"
                 detail += f"\nTokens in/out/total {usage[0]}/{usage[1]}/{usage[2]}"

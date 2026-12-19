@@ -3,21 +3,20 @@ import json
 from collections.abc import Sequence
 from itertools import permutations
 from pathlib import Path
-from typing import Any
 
 import httpx
 import pytest
-from pydantic import ValidationError
 
 from skillroute.contracts import SummarizerInput, TranslatorInput
 from skillroute.factory import create_llm_client
 from skillroute.fake import Reply, ScriptedLLMClient
 from skillroute.llm import GenerationError, Usage
-from skillroute.plans import Ready, RoutingDecision, RoutingScope
+from skillroute.plans import Ready, RoutingDecision
 from skillroute.registry import packaged_manifests
 from skillroute.retrieval import SemanticIndex
 from skillroute.routing import build_routing_graph
 from skillroute.settings import Settings
+from tests.plan_helpers import plan, step
 
 
 class ConstantEncoder:
@@ -37,23 +36,6 @@ def settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Settings:
 @pytest.fixture
 def index(settings: Settings) -> SemanticIndex:
     return SemanticIndex(packaged_manifests(), ConstantEncoder(), settings)
-
-
-def step(
-    key: str, skill: str, text: str | None = None, *, ref: str = "one"
-) -> dict[str, Any]:
-    return {
-        "id": key,
-        "skill": skill,
-        "arguments": {"target_language": "fa"} if skill == "translator" else {},
-        "source": {"kind": "literal", "text": text}
-        if text is not None
-        else {"kind": "step", "step_id": ref},
-    }
-
-
-def plan(*steps: dict[str, Any]) -> str:
-    return json.dumps({"status": "ready", "steps": steps}, ensure_ascii=False)
 
 
 @pytest.mark.parametrize(
@@ -125,60 +107,6 @@ def test_empty_request_no_model(index: SemanticIndex) -> None:
     graph = build_routing_graph(ScriptedLLMClient([]), index)
     state = asyncio.run(graph.ainvoke({"query": "   "}))
     assert state["decision"].status == "clarification" and not state["attempts"]
-
-
-@pytest.mark.parametrize(
-    "raw",
-    [
-        plan(),
-        plan(*(step(str(i), "calculator", "3+5") for i in range(3))),
-        plan(step("one", "unknown", "3+5")),
-        plan(step("one", "general_chat", "3+5")),
-        plan(step("one", "calculator", "3+5"), step("one", "calculator", "3+5")),
-        plan(step("one", "calculator")),
-        plan(step("one", "calculator", ref="two"), step("two", "calculator", "3+5")),
-        plan(step("one", "calculator", ref="two"), step("two", "calculator")),
-        plan(step("one", "calculator", "3+5"), step("two", "calculator", ref="absent")),
-        plan(step("one", "calculator", "3+5"), step("two", "calculator", ref="two")),
-        plan(step("one", "calculator", "8")),
-        plan(step("one", "translator", "3+5") | {"arguments": {}}),
-        plan(
-            step("one", "calculator", "3+5"),
-            step("two", "translator") | {"arguments": {}},
-        ),
-        plan(
-            step("one", "translator", "3+5") | {"arguments": {"target_language": "  "}}
-        ),
-        plan(
-            step("one", "calculator", "3+5") | {"arguments": {"target_language": "en"}}
-        ),
-        plan(
-            step("one", "calculator", "3+5")
-            | {"source": {"kind": "literal", "text": "3+5", "step_id": "two"}}
-        ),
-        json.dumps(
-            {
-                "status": "unsupported",
-                "steps": [step("one", "calculator", "3+5")],
-                "message": "x",
-            }
-        ),
-        json.dumps({"status": "clarification", "message": "  "}),
-        json.dumps(
-            {
-                "status": "ready",
-                "mode": "parallel",
-                "steps": [step("one", "calculator", "3+5")],
-            }
-        ),
-    ],
-)
-def test_invalid_plan(raw: str) -> None:
-    scope = RoutingScope(
-        "calculate 3+5", frozenset({"calculator", "translator", "unknown"})
-    )
-    with pytest.raises(ValidationError):
-        RoutingDecision.model_validate_json(raw, context=scope)
 
 
 def test_invalid_output_exhausts_only_shared_retries(index: SemanticIndex) -> None:

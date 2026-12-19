@@ -13,13 +13,21 @@ class SkillInput(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class SummarizerInput(SkillInput):
+class ResponseInput(SkillInput):
+    target_language: NonBlank | None = None
+    length: NonBlank | None = None
+    style: NonBlank | None = None
+
+
+class SummarizerInput(ResponseInput):
+    focus: NonBlank | None = None
     text: NonBlank
 
 
 class TranslatorInput(SkillInput):
     text: NonBlank
     target_language: NonBlank
+    style: NonBlank | None = None
 
 
 class CalculatorInput(SkillInput):
@@ -27,6 +35,6 @@ class CalculatorInput(SkillInput):
     expression: NonBlank
 
 
-class GeneralChatInput(SkillInput):
+class GeneralChatInput(ResponseInput):
     source_field = "message"
     message: NonBlank
