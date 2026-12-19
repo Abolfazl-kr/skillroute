@@ -33,7 +33,7 @@ the [official uv installation instructions](https://docs.astral.sh/uv/getting-st
 then create a fresh checkout and environment:
 
 ```sh
-git clone <PUBLIC-SKILLROUTE-URL> skillroute
+git clone https://github.com/Abolfazl-kr/skillroute.git skillroute
 cd skillroute
 uv self update 0.9.9
 uv python install 3.12
