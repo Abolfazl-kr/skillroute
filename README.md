@@ -1,10 +1,18 @@
 # SkillRoute
 
+
+
+https://github.com/user-attachments/assets/08dc58d2-392a-4c49-b30e-633f6f326a8d
+
+
+
+
+
 SkillRoute takes one Persian or English request, selects up to two operations and
 prints the result. It can summarize, translate, calculate or answer a general
 question. Each invocation starts fresh.
 
-> **Delivery blocker · REQ-06 pending.** Local Ollama needs no API key. The
+> **Delivery blocker .** Local Ollama needs no API key. The
 > tested model has **56,376,690,560 total parameters**, above the 35B limit.
 > Free-tier acceptance is unverified. The measurements below are local
 > development results. No compliant submission run is available.
